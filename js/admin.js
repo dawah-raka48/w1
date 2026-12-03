@@ -88,12 +88,24 @@ function employeeIdKey(value){
     return String(value ?? "").trim();
 }
 
+const W1_TIME_ZONE = "Asia/Riyadh";
+function w1SaudiParts(date=new Date()){
+    const parts=new Intl.DateTimeFormat("en-GB",{timeZone:W1_TIME_ZONE,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(date);
+    return Object.fromEntries(parts.filter(p=>p.type!=="literal").map(p=>[p.type,p.value]));
+}
+function w1ParseSaudiDate(value){
+    if(value instanceof Date)return value;
+    const raw=String(value||"").trim();
+    const m=raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})[ T](\\d{2}):(\\d{2})(?::(\\d{2}))?$/);
+    return m?new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]||"00"}+03:00`):new Date(raw);
+}
 function getCurrentWeek(){
     const date=new Date();
+    const saudi=w1SaudiParts(date);
     const months=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
     const names=["الأول","الثاني","الثالث","الرابع","الخامس"];
-    const n=Math.ceil(date.getDate()/7);
-    return `الأسبوع ${names[n-1]} - ${months[date.getMonth()]}`;
+    const n=Math.ceil(Number(saudi.day)/7);
+    return `الأسبوع ${names[n-1]} - ${months[Number(saudi.month)-1]}`;
 }
 
 function sameWeek(a,b){
@@ -101,15 +113,15 @@ function sameWeek(a,b){
 }
 
 function formatDate(value){
-    const d=new Date(value);
+    const d=w1ParseSaudiDate(value);
     if(Number.isNaN(d.getTime())) return "—";
-    return d.toLocaleString("ar-EG",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:true});
+    return d.toLocaleString("ar-EG",{timeZone:W1_TIME_ZONE,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:true});
 }
 
 function dateKey(value){
-    const d=new Date(value);
+    const d=w1ParseSaudiDate(value);
     if(Number.isNaN(d.getTime())) return "";
-    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    const p=w1SaudiParts(d); return `${p.year}-${p.month}-${p.day}`;
 }
 
 function roleLabel(role){
@@ -210,11 +222,11 @@ async function dashboardPage(){
         const deptData=[...departments.values()].map(d=>{const total=d.employees.length,up=d.employees.filter(employeeUploaded).length;return {...d,total,up,miss:total-up,pct:total?Math.round(up/total*100):0};});
         const deptRows=deptData.map(d=>`<div class="new-dept-row"><div class="new-dept-label"><strong>${esc(d.name)}</strong><small>إجمالي ${d.total} موظف</small></div><div class="new-dept-track"><div class="new-progress"><span style="width:${d.pct}%"></span></div><small><b>${d.up} رفعوا</b><i>${d.miss} لم يرفعوا</i></small></div><strong class="new-dept-pct">${d.pct}%</strong></div>`).join("");
         const pct=reportingEmployees.length?Math.round(uploaded.length/reportingEmployees.length*100):0;
-        const latest=[...reportsData].sort((a,b)=>new Date(b.uploadDate)-new Date(a.uploadDate)).slice(0,4);
+        const latest=[...reportsData].sort((a,b)=>w1ParseSaudiDate(b.uploadDate)-w1ParseSaudiDate(a.uploadDate)).slice(0,4);
         const latestRows=latest.length?latest.map(r=>`<div class="new-latest-row"><span class="new-pdf-icon"><i class="fa-solid fa-file-pdf"></i></span><div class="new-latest-info"><strong>${esc(r.employeeName||"موظف")} — تقرير ${esc(r.department||"")}</strong><small>${esc(formatDate(r.uploadDate))}</small></div><button type="button" onclick="openPdf('${esc(r.url)}','${esc(r.employeeName||"عرض التقرير")}')"><i class="fa-solid fa-eye"></i></button></div>`).join(""):`<div class="empty-card small">لا توجد تقارير مرفوعة بعد.</div>`;
         const topMap=new Map();
-        weekReports.forEach(r=>{const id=employeeIdKey(r.employeeId);if(!id)return;const prev=topMap.get(id);if(!prev||new Date(r.uploadDate)<new Date(prev.uploadDate))topMap.set(id,r);});
-        const top=[...topMap.values()].sort((a,b)=>new Date(a.uploadDate)-new Date(b.uploadDate)).slice(0,3);
+        weekReports.forEach(r=>{const id=employeeIdKey(r.employeeId);if(!id)return;const prev=topMap.get(id);if(!prev||w1ParseSaudiDate(r.uploadDate)<w1ParseSaudiDate(prev.uploadDate))topMap.set(id,r);});
+        const top=[...topMap.values()].sort((a,b)=>w1ParseSaudiDate(a.uploadDate)-w1ParseSaudiDate(b.uploadDate)).slice(0,3);
         const medals=["🥇","🥈","🥉"];
         const topRows=top.length?top.map((r,i)=>`<div class="new-top-card rank-${i+1}"><span class="new-medal">${medals[i]}</span><strong>${esc(r.employeeName||"موظف")}</strong><small>${esc(r.department||"")}</small><b>${esc(formatDate(r.uploadDate))}</b></div>`).join(""):`<div class="new-empty-inline">لم يتم رفع تقارير هذا الأسبوع بعد.</div>`;
         const missingRows=missing.length?missing.map((e,i)=>`<div class="missing-employee"><div class="missing-number">${i+1}</div><div class="missing-person"><strong>${esc(e.name)}</strong><span>${esc(e.department||"بدون قسم")}</span></div><span class="missing-badge">لم يرفع</span></div>`).join(""):`<div class="no-missing"><i class="fa-solid fa-circle-check"></i><div><strong>ممتاز! جميع الموظفين رفعوا التقارير</strong><span>لا يوجد موظفون متأخرون لهذا الأسبوع.</span></div></div>`;
