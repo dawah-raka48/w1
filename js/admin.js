@@ -398,8 +398,8 @@ async function saveSettings(){
 function updateClock(){
     const now=new Date();
     const t=document.getElementById("currentTime"),d=document.getElementById("currentDate");
-    if(t)t.textContent=now.toLocaleTimeString("ar-SA",{hour:"2-digit",minute:"2-digit"});
-    if(d)d.textContent=now.toLocaleDateString("ar-SA");
+    if(t)t.textContent=now.toLocaleTimeString("ar-SA",{timeZone:W1_TIME_ZONE,hour:"2-digit",minute:"2-digit"});
+    if(d)d.textContent=now.toLocaleDateString("ar-SA",{timeZone:W1_TIME_ZONE});
 }
 updateClock();setInterval(updateClock,1000);
 
