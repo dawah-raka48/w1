@@ -7,6 +7,29 @@
    Current User
 ========================== */
 
+/* All W1 dates and times use Saudi Arabia time, regardless of device location. */
+const W1_TIME_ZONE = "Asia/Riyadh";
+function w1SaudiParts(date = new Date()) {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: W1_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+    }).formatToParts(date);
+    return Object.fromEntries(parts.filter(p => p.type !== "literal").map(p => [p.type, p.value]));
+}
+function w1ParseSaudiDate(value) {
+    if (value instanceof Date) return value;
+    const raw = String(value || "").trim();
+    const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
+    if (m) return new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6] || "00"}+03:00`);
+    return new Date(raw);
+}
+function w1FormatSaudiDate(value, options = {}) {
+    const d = w1ParseSaudiDate(value);
+    if (Number.isNaN(d.getTime())) return "—";
+    return d.toLocaleString("ar-EG", { timeZone: W1_TIME_ZONE, ...options });
+}
+
+
 const currentUser = JSON.parse(
     localStorage.getItem("currentUser")
 );
@@ -97,8 +120,7 @@ employeeDepartment.textContent =
 
 const today = new Date();
 
-todayDate.textContent =
-    today.toLocaleDateString("ar-EG");
+todayDate.textContent = w1FormatSaudiDate(today, { year: "numeric", month: "2-digit", day: "2-digit" });
 
 /* ==========================
    Week Number
@@ -133,10 +155,10 @@ function getMonthWeek(date) {
 
     ];
 
-    const week =
-        Math.ceil(date.getDate() / 7);
+    const saudi = w1SaudiParts(date);
+    const week = Math.ceil(Number(saudi.day) / 7);
 
-    return `الأسبوع ${weekNames[week - 1]} - ${months[date.getMonth()]}`;
+    return `الأسبوع ${weekNames[week - 1]} - ${months[Number(saudi.month) - 1]}`;
 
 }
 
@@ -560,16 +582,16 @@ async function checkUploadPermission() {
     const now = new Date();
 
     const todayName =
-        String(now.getDay());
+        new Intl.DateTimeFormat("en-US", { timeZone: W1_TIME_ZONE, weekday: "short" }).format(now) === "Sun" ? "0" : String(({Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6})[new Intl.DateTimeFormat("en-US", {timeZone:W1_TIME_ZONE,weekday:"short"}).format(now)] ?? 0);
 
     const currentTime =
 
-        String(now.getHours())
+        String(w1SaudiParts(now).hour)
             .padStart(2, "0") +
 
         ":" +
 
-        String(now.getMinutes())
+        String(w1SaudiParts(now).minute)
             .padStart(2, "0");
 
     const start =
@@ -679,8 +701,8 @@ async function loadWeeklyLeaderboard() {
 
         const medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
         list.innerHTML = result.leaders.map(person => {
-            const date = new Date(String(person.uploadDate || "").replace(" ", "T"));
-            const time = isNaN(date.getTime()) ? "" : date.toLocaleString("ar-EG", {
+            const date = w1ParseSaudiDate(person.uploadDate);
+            const time = isNaN(date.getTime()) ? "" : date.toLocaleString("ar-EG", { timeZone: W1_TIME_ZONE,
                 day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: true
             });
             return '<div class="weekly-leader-row">' +
@@ -752,13 +774,12 @@ async function loadReports() {
 
     result.reports.forEach(report => {
 
-        const date =
-            new Date(report.uploadDate);
+        const date = w1ParseSaudiDate(report.uploadDate);
 
         const reportDate =
             date.toLocaleString(
                 "ar-EG",
-                {
+                { timeZone: W1_TIME_ZONE,
 
                     year: "numeric",
                     month: "2-digit",
