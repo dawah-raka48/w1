@@ -414,7 +414,7 @@ function updateClock(){
 }
 updateClock();setInterval(updateClock,1000);
 
-document.getElementById("logoutBtn")?.addEventListener("click",()=>{if(!confirm("هل تريد تسجيل الخروج؟"))return;localStorage.removeItem("currentUser");location.replace("index.html");});
+document.getElementById("logoutBtn")?.addEventListener("click",async()=>{if(!confirm("هل تريد تسجيل الخروج؟"))return;await logoutW1Session();location.replace("index.html");});
 
 document.querySelectorAll(".menu-card").forEach(x=>x.classList.remove("active"));
 document.querySelector('[data-page="dashboard"]')?.classList.add("active");
