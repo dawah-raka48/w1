@@ -267,7 +267,7 @@ async function employeesPage(){
 
     content.innerHTML=`<div class="section-title"><div><span class="eyebrow">إدارة النظام</span><h2><i class="fa-solid fa-users"></i> الموظفون</h2><p>إدارة الموظفين والصلاحيات والحالات.</p></div><button class="primary-btn" id="addEmployeeBtn"><i class="fa-solid fa-plus"></i> إضافة موظف</button></div>
     <div class="toolbar"><div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input id="employeeSearch" placeholder="بحث باسم الموظف أو اسم المستخدم أو القسم"></div><select id="employeeDepartment"><option value="">كل الأقسام</option>${departments.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join("")}</select><select id="employeeRole"><option value="">كل الصلاحيات</option><option value="employee">موظف</option><option value="manager">مدير قسم</option><option value="admin">مدير عام</option></select></div>
-    <div class="table-container"><table><thead><tr><th>#</th><th>الاسم</th><th>القسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody id="employeesBody"></tbody></table></div>`;
+    <div class="table-container"><table><thead><tr><th>#</th><th>الاسم</th><th>القسم</th><th>رقم الجوال</th><th>اسم المستخدم</th><th>الصلاحية</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody id="employeesBody"></tbody></table></div>`;
 
     document.getElementById("addEmployeeBtn").onclick=()=>openEmployeeModal();
     const render=()=>{
@@ -275,10 +275,10 @@ async function employeesPage(){
         const dept=normalizeDepartment(document.getElementById("employeeDepartment").value);
         const role=document.getElementById("employeeRole").value;
         const list=employeesData.filter(e=>{
-            const text=normalizeText(`${e.name||""} ${e.username||""} ${e.department||""}`);
+            const text=normalizeText(`${e.name||""} ${e.username||""} ${e.department||""} ${e.phone||""}`);
             return (!q||text.includes(q)) && (!dept||normalizeDepartment(e.department)===dept) && (!role||normalizeRole(e.role)===role);
         });
-        document.getElementById("employeesBody").innerHTML=list.length?list.map(e=>`<tr><td>${esc(e.id)}</td><td><strong>${esc(e.name)}</strong></td><td>${esc(e.department)}</td><td dir="ltr">${esc(e.username)}</td><td><span class="role-badge ${normalizeRole(e.role)}">${roleLabel(e.role)}</span></td><td><span class="status ${isActive(e.status)?"active":"stop"}">${isActive(e.status)?"نشط":"موقوف"}</span></td><td><div class="actions"><button class="icon-btn edit-btn" onclick="editEmployee(${JSON.stringify(e.id)})"><i class="fa-solid fa-pen"></i></button><button class="icon-btn delete-btn" onclick="deleteEmployee(${JSON.stringify(e.id)})"><i class="fa-solid fa-trash"></i></button></div></td></tr>`).join(""):`<tr><td colspan="7"><div class="table-empty">لا توجد نتائج مطابقة</div></td></tr>`;
+        document.getElementById("employeesBody").innerHTML=list.length?list.map(e=>`<tr><td>${esc(e.id)}</td><td><strong>${esc(e.name)}</strong></td><td>${esc(e.department)}</td><td dir="ltr">${esc(e.phone||"—")}</td><td dir="ltr">${esc(e.username)}</td><td><span class="role-badge ${normalizeRole(e.role)}">${roleLabel(e.role)}</span></td><td><span class="status ${isActive(e.status)?"active":"stop"}">${isActive(e.status)?"نشط":"موقوف"}</span></td><td><div class="actions"><button class="icon-btn edit-btn" onclick="editEmployee(${JSON.stringify(e.id)})"><i class="fa-solid fa-pen"></i></button><button class="icon-btn delete-btn" onclick="deleteEmployee(${JSON.stringify(e.id)})"><i class="fa-solid fa-trash"></i></button></div></td></tr>`).join(""):`<tr><td colspan="8"><div class="table-empty">لا توجد نتائج مطابقة</div></td></tr>`;
     };
     document.getElementById("employeeSearch").addEventListener("input",render);
     document.getElementById("employeeDepartment").addEventListener("change",render);
@@ -286,12 +286,22 @@ async function employeesPage(){
     render(); setupEmployeeModal();
 }
 
+function normalizeEmployeePhone(value){
+    let phone=String(value||"").trim().replace(/[\\s().-]/g,"");
+    if(!phone)return "";
+    if(/^05\\d{8}$/.test(phone))phone="+966"+phone.slice(1);
+    else if(/^5\\d{8}$/.test(phone))phone="+966"+phone;
+    else if(/^00966/.test(phone))phone="+"+phone.slice(2);
+    else if(/^966/.test(phone))phone="+"+phone;
+    return /^\\+[1-9]\\d{7,14}$/.test(phone)?phone:"";
+}
+
 function openEmployeeModal(){
     editingEmployeeId=null;
     const modal=document.getElementById("employeeModal");
     if(!modal) return;
     const title=document.querySelector(".modal-title"); if(title) title.textContent="إضافة موظف";
-    ["empName","empUsername","empPassword"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+    ["empName","empPhone","empUsername","empPassword"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
     modal.classList.add("show");
 }
 
@@ -346,13 +356,13 @@ document.addEventListener("click",e=>{
 
 async function saveEmployee(){
     const get=id=>document.getElementById(id);
-    const name=get("empName")?.value.trim()||"", username=get("empUsername")?.value.trim()||"", password=get("empPassword")?.value.trim()||"", department=get("empDepartment")?.value||"", role=get("empRole")?.value||"employee";
-    if(!name||!username||!password){alert("يرجى إدخال جميع البيانات");return;}
+    const name=get("empName")?.value.trim()||"", phone=normalizeEmployeePhone(get("empPhone")?.value||""), username=get("empUsername")?.value.trim()||"", password=get("empPassword")?.value.trim()||"", department=get("empDepartment")?.value||"", role=get("empRole")?.value||"employee";
+    if(!name||!username||!password){alert("يرجى إدخال الاسم واسم المستخدم وكلمة المرور");return;}\n    if(get("empPhone")?.value.trim() && !phone){alert("رقم الجوال غير صحيح. استخدم الصيغة الدولية مثل +9665XXXXXXXX");return;}
     const btn=get("saveEmployee");
     if(btn){btn.disabled=true;btn.dataset.old=btn.innerHTML;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> جارٍ الحفظ...';}
     try{
         const action=editingEmployeeId!==null?"updateEmployee":"addEmployee";
-        const result=await api(action,{id:editingEmployeeId,name,username,password,department,role});
+        const result=await api(action,{id:editingEmployeeId,name,phone,username,password,department,role});
         if(!result.success){alert(result.message||"تعذر حفظ الموظف");return;}
         get("employeeModal")?.classList.remove("show");
         editingEmployeeId=null;
@@ -367,7 +377,7 @@ function editEmployee(id){
     if(!employee)return;
     editingEmployeeId=employee.id;
     const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v??"";};
-    set("empName",employee.name);set("empUsername",employee.username);set("empPassword",employee.password);set("empDepartment",employee.department);set("empRole",normalizeRole(employee.role));
+    set("empName",employee.name);set("empPhone",employee.phone||"");set("empUsername",employee.username);set("empPassword",employee.password);set("empDepartment",employee.department);set("empRole",normalizeRole(employee.role));
     const title=document.querySelector(".modal-title");if(title)title.textContent="تعديل الموظف";
     document.getElementById("employeeModal")?.classList.add("show");
 }
