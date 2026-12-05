@@ -357,7 +357,7 @@ document.addEventListener("click",e=>{
 async function saveEmployee(){
     const get=id=>document.getElementById(id);
     const name=get("empName")?.value.trim()||"", phone=normalizeEmployeePhone(get("empPhone")?.value||""), username=get("empUsername")?.value.trim()||"", password=get("empPassword")?.value.trim()||"", department=get("empDepartment")?.value||"", role=get("empRole")?.value||"employee";
-    if(!name||!username||!password){alert("يرجى إدخال الاسم واسم المستخدم وكلمة المرور");return;}
+    if(!name||!username||(editingEmployeeId===null&&!password)){alert("يرجى إدخال الاسم واسم المستخدم وكلمة المرور للموظف الجديد");return;}
     if(get("empPhone")?.value.trim() && !phone){alert("رقم الجوال غير صحيح. استخدم الصيغة الدولية مثل +9665XXXXXXXX");return;}
     const btn=get("saveEmployee");
     if(btn){btn.disabled=true;btn.dataset.old=btn.innerHTML;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> جارٍ الحفظ...';}
@@ -378,7 +378,7 @@ function editEmployee(id){
     if(!employee)return;
     editingEmployeeId=employee.id;
     const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v??"";};
-    set("empName",employee.name);set("empPhone",employee.phone||"");set("empUsername",employee.username);set("empPassword",employee.password);set("empDepartment",employee.department);set("empRole",normalizeRole(employee.role));
+    set("empName",employee.name);set("empPhone",employee.phone||"");set("empUsername",employee.username);set("empPassword","");const passField=document.getElementById("empPassword");if(passField)passField.placeholder="اتركها فارغة دون تغيير كلمة المرور";set("empDepartment",employee.department);set("empRole",normalizeRole(employee.role));
     const title=document.querySelector(".modal-title");if(title)title.textContent="تعديل الموظف";
     document.getElementById("employeeModal")?.classList.add("show");
 }
