@@ -287,13 +287,13 @@ async function employeesPage(){
 }
 
 function normalizeEmployeePhone(value){
-    let phone=String(value||"").trim().replace(/[\\s().-]/g,"");
+    let phone=String(value||"").trim().replace(/[\s().-]/g,"");
     if(!phone)return "";
-    if(/^05\\d{8}$/.test(phone))phone="+966"+phone.slice(1);
-    else if(/^5\\d{8}$/.test(phone))phone="+966"+phone;
+    if(/^05\d{8}$/.test(phone))phone="+966"+phone.slice(1);
+    else if(/^5\d{8}$/.test(phone))phone="+966"+phone;
     else if(/^00966/.test(phone))phone="+"+phone.slice(2);
     else if(/^966/.test(phone))phone="+"+phone;
-    return /^\\+[1-9]\\d{7,14}$/.test(phone)?phone:"";
+    return /^\+[1-9]\d{7,14}$/.test(phone)?phone:"";
 }
 
 function openEmployeeModal(){
