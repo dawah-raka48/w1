@@ -31,7 +31,9 @@ async function login() {
             else alert(result.message);
             return;
         }
+        if (!result.sessionToken) throw new Error("لم يستلم النظام رمز الجلسة الآمن.");
         localStorage.setItem("currentUser", JSON.stringify(result.user));
+        localStorage.setItem("w1SessionToken", result.sessionToken);
         if (result.user.role === "admin") location.href = "admin.html";
         else if (result.user.role === "manager") location.href = "manager.html";
         else location.href = "employee.html";
