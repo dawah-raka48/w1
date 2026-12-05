@@ -52,7 +52,7 @@ if(managerName) managerName.textContent=currentUser.name||"";
 function updateClock(){const now=new Date(),t=document.getElementById("currentTime"),d=document.getElementById("currentDate");if(t)t.textContent=now.toLocaleTimeString("ar-SA",{hour:"2-digit",minute:"2-digit"});if(d)d.textContent=now.toLocaleDateString("ar-SA");}
 updateClock();setInterval(updateClock,1000);
 
-logoutBtn?.addEventListener("click",()=>{if(!confirm("هل تريد تسجيل الخروج؟"))return;localStorage.removeItem("currentUser");location.replace("index.html");});
+logoutBtn?.addEventListener("click",async()=>{if(!confirm("هل تريد تسجيل الخروج؟"))return;await logoutW1Session();location.replace("index.html");});
 
 document.addEventListener("click",e=>{if(e.target.closest("#pdfClose")){closePdf();return;}if(e.target.id==="pdfModal")closePdf();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closePdf();});
