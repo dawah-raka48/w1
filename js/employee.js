@@ -234,10 +234,7 @@ logoutBtn.addEventListener(
 
         if (!confirmed) return;
 
-        localStorage.removeItem(
-            "currentUser"
-        );
-
+        await logoutW1Session();
         location.href = "index.html";
 
     }
