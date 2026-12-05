@@ -1,65 +1,69 @@
-/* مركز إرسال التنبيهات - واجهة أولية */
+/* W1 WhatsApp notification center */
 (() => {
-  function openCenter() {
-    const content = document.getElementById("content");
-    if (!content) return;
-    content.innerHTML = `
-      <section class="wa-center">
-        <div class="wa-heading">
-          <div>
-            <span class="wa-eyebrow">إدارة التواصل</span>
-            <h1><i class="fa-brands fa-whatsapp"></i> مركز إرسال التنبيهات</h1>
-            <p>إدارة تذكيرات التقارير الأسبوعية عبر واتساب ومتابعة حالة الإرسال.</p>
-          </div>
-          <span class="wa-connection"><i></i> بانتظار ربط الإرسال</span>
-        </div>
-
-        <div class="wa-notice">
-          <i class="fa-solid fa-shield-halved"></i>
-          <div><strong>الإرسال غير مفعّل حاليًا</strong><span>هذه واجهة المركز فقط. لن تُرسل أي رسائل حتى استكمال ربط الخادم والتحقق من صلاحيات المدير العام.</span></div>
-        </div>
-
-        <div class="wa-stats">
-          <article class="wa-stat"><span class="wa-stat-icon purple"><i class="fa-solid fa-user-clock"></i></span><div><small>موظفون لم يرفعوا</small><strong>—</strong><em>سيظهر العدد بعد الربط</em></div></article>
-          <article class="wa-stat"><span class="wa-stat-icon green"><i class="fa-solid fa-paper-plane"></i></span><div><small>رسائل تم قبولها</small><strong>—</strong><em>لا توجد بيانات إرسال بعد</em></div></article>
-          <article class="wa-stat"><span class="wa-stat-icon red"><i class="fa-solid fa-circle-exclamation"></i></span><div><small>رسائل فشلت</small><strong>—</strong><em>لا توجد بيانات إرسال بعد</em></div></article>
-          <article class="wa-stat"><span class="wa-stat-icon blue"><i class="fa-regular fa-clock"></i></span><div><small>موعد التذكير القادم</small><strong>—</strong><em>لم تتم جدولة أي مواعيد</em></div></article>
-        </div>
-
-        <div class="wa-layout">
-          <section class="wa-panel wa-schedule">
-            <div class="wa-panel-head"><div><span>جدولة التذكيرات</span><h2>مواعيد إرسال التنبيهات</h2></div><i class="fa-regular fa-calendar-check"></i></div>
-            <p class="wa-muted">حدد المواعيد المناسبة للتذكير بالموظفين الذين لم يرفعوا تقرير الأسبوع الحالي.</p>
-            <div class="wa-reminder-row"><div class="wa-reminder-number">01</div><div class="wa-reminder-info"><strong>التذكير الأول</strong><small>التنبيه الأساسي</small></div><label class="wa-time-field">الوقت<input type="time" value="10:00" disabled></label><span class="wa-state">غير مجدول</span></div>
-            <div class="wa-reminder-row"><div class="wa-reminder-number">02</div><div class="wa-reminder-info"><strong>التذكير الثاني</strong><small>متابعة المتأخرين</small></div><label class="wa-time-field">الوقت<input type="time" value="16:00" disabled></label><span class="wa-state">غير مجدول</span></div>
-            <div class="wa-reminder-row"><div class="wa-reminder-number">03</div><div class="wa-reminder-info"><strong>التذكير الثالث</strong><small>التذكير الأخير</small></div><label class="wa-time-field">الوقت<input type="time" value="19:00" disabled></label><span class="wa-state">غير مجدول</span></div>
-            <div class="wa-panel-foot"><span><i class="fa-solid fa-clock"></i> التوقيت المعتمد: السعودية (Asia/Riyadh)</span><button type="button" disabled class="wa-btn wa-btn-muted">حفظ الجدولة</button></div>
-          </section>
-
-          <section class="wa-panel wa-send-panel">
-            <div class="wa-panel-head"><div><span>إجراء يدوي</span><h2>إرسال التنبيهات</h2></div><i class="fa-solid fa-paper-plane"></i></div>
-            <div class="wa-send-illustration"><i class="fa-brands fa-whatsapp"></i></div>
-            <h3>إرسال تذكير للموظفين المتأخرين</h3>
-            <p>سيتم استهداف الموظفين النشطين الذين لم يرفعوا تقرير الأسبوع الحالي فقط، مع استبعاد من رفع تقريره قبل الإرسال.</p>
-            <button type="button" disabled class="wa-btn wa-btn-send"><i class="fa-solid fa-paper-plane"></i> إرسال الآن</button>
-            <small class="wa-disabled-note">يتاح الإرسال بعد تفعيل الربط الآمن.</small>
-          </section>
-        </div>
-
-        <section class="wa-panel wa-logs">
-          <div class="wa-panel-head"><div><span>سجل العمليات</span><h2>سجل إرسال التنبيهات</h2></div><i class="fa-solid fa-list-check"></i></div>
-          <div class="wa-log-filters"><input type="search" placeholder="بحث باسم الموظف" disabled><select disabled><option>كل الحالات</option><option>تم القبول</option><option>فشل</option></select><button type="button" disabled class="wa-btn wa-btn-muted"><i class="fa-solid fa-rotate"></i> تحديث السجل</button></div>
-          <div class="wa-empty"><span><i class="fa-regular fa-folder-open"></i></span><strong>لا توجد عمليات إرسال حتى الآن</strong><small>سيظهر هنا اسم المستلم ووقت المحاولة وحالة الرسالة بعد ربط الخدمة.</small></div>
-        </section>
-      </section>`;
-  }
-
-  document.addEventListener("click", event => {
-    const card = event.target.closest('.menu-card[data-page="whatsapp"]');
-    if (!card) return;
-    document.querySelectorAll(".menu-card").forEach(item => item.classList.remove("active"));
-    card.classList.add("active");
-    openCenter();
-  });
-  window.openWhatsAppCenter = openCenter;
+ const esc=v=>String(v??"").replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
+ const date=v=>{const d=new Date(v);return !v||isNaN(d)? "—":d.toLocaleString("ar-SA",{timeZone:"Asia/Riyadh",dateStyle:"short",timeStyle:"short"});};
+ const status=v=>v==="accepted"?"قبول من المزود":v==="failed"?"فشل":v||"—";
+ function open(){
+  const root=document.getElementById("content");if(!root)return;
+  root.innerHTML=`<section class="wa-center">
+   <div class="wa-heading"><div><span class="wa-eyebrow">إدارة التواصل</span><h1><i class="fa-brands fa-whatsapp"></i> مركز إرسال التنبيهات</h1><p>إدارة تذكيرات التقارير الأسبوعية عبر واتساب.</p></div><span class="wa-connection" id="waConnection"><i></i> جارٍ الاتصال</span></div>
+   <div class="wa-notice"><i class="fa-solid fa-shield-halved"></i><div><strong>الإرسال التلقائي متوقف افتراضيًا</strong><span>لن تعمل الجدولة إلا بعد تفعيلها وحفظها. الإرسال اليدوي يحتاج تأكيدًا صريحًا.</span></div></div>
+   <div class="wa-stats">
+    <article class="wa-stat"><span class="wa-stat-icon purple"><i class="fa-solid fa-user-clock"></i></span><div><small>موظفون لم يرفعوا</small><strong id="waPending">—</strong><em id="waWeek">الأسبوع الحالي</em></div></article>
+    <article class="wa-stat"><span class="wa-stat-icon green"><i class="fa-solid fa-paper-plane"></i></span><div><small>قبول المزود اليوم</small><strong id="waAccepted">—</strong><em>ليس تأكيدًا للتسليم</em></div></article>
+    <article class="wa-stat"><span class="wa-stat-icon red"><i class="fa-solid fa-circle-exclamation"></i></span><div><small>رسائل فشلت اليوم</small><strong id="waFailed">—</strong><em>قابلة لإعادة المحاولة</em></div></article>
+    <article class="wa-stat"><span class="wa-stat-icon blue"><i class="fa-regular fa-clock"></i></span><div><small>حالة الجدولة</small><strong id="waState">متوقفة</strong><em>Asia/Riyadh</em></div></article>
+   </div>
+   <div class="wa-layout"><section class="wa-panel wa-schedule"><div class="wa-panel-head"><div><span>جدولة التذكيرات</span><h2>مواعيد الإرسال</h2></div><i class="fa-regular fa-calendar-check"></i></div>
+    <p class="wa-muted">يُستهدف الموظفون النشطون الذين لم يرفعوا تقرير الأسبوع الحالي فقط.</p>
+    <div class="wa-reminder-row"><div class="wa-reminder-number">01</div><div class="wa-reminder-info"><strong>التذكير الأول</strong><small>التنبيه الأساسي</small></div><label class="wa-time-field">الوقت<input id="waT1" type="time" value="10:00"></label></div>
+    <div class="wa-reminder-row"><div class="wa-reminder-number">02</div><div class="wa-reminder-info"><strong>التذكير الثاني</strong><small>متابعة المتأخرين</small></div><label class="wa-time-field">الوقت<input id="waT2" type="time" value="16:00"></label></div>
+    <div class="wa-reminder-row"><div class="wa-reminder-number">03</div><div class="wa-reminder-info"><strong>التذكير الثالث</strong><small>التذكير الأخير</small></div><label class="wa-time-field">الوقت<input id="waT3" type="time" value="19:00"></label></div>
+    <label class="wa-enable-row"><input type="checkbox" id="waEnabled"><span><b>تفعيل الإرسال التلقائي</b><small>إنشاء مواعيد تشغيل يومية بالأوقات المحددة.</small></span></label>
+    <div class="wa-panel-foot"><span><i class="fa-solid fa-clock"></i> توقيت السعودية</span><button id="waSave" class="wa-btn wa-btn-muted">حفظ الجدولة</button></div>
+   </section><section class="wa-panel wa-send-panel"><div class="wa-panel-head"><div><span>إجراء يدوي</span><h2>إرسال التنبيهات</h2></div><i class="fa-solid fa-paper-plane"></i></div><div class="wa-send-illustration"><i class="fa-brands fa-whatsapp"></i></div><h3>تذكير الموظفين المتأخرين</h3><p>يعيد الخادم فحص التقرير ورقم الجوال لحظة الإرسال، ويستبعد من رفع تقريره.</p><button id="waSend" class="wa-btn wa-btn-send"><i class="fa-solid fa-paper-plane"></i> إرسال الآن</button><button id="waRetry" class="wa-btn wa-btn-muted">إعادة محاولة الفاشل</button><small class="wa-disabled-note">القالب weekly_report_reminder — اللغة ar</small></section></div>
+   <section class="wa-panel wa-logs"><div class="wa-panel-head"><div><span>سجل العمليات</span><h2>سجل إرسال التنبيهات</h2></div><i class="fa-solid fa-list-check"></i></div><div class="wa-log-filters"><input id="waSearch" type="search" placeholder="بحث باسم الموظف أو القسم"><select id="waFilter"><option value="">كل الحالات</option><option value="accepted">قبول من المزود</option><option value="failed">فشل</option></select><button id="waRefresh" class="wa-btn wa-btn-muted">تحديث السجل</button></div><div id="waLogRows" class="wa-empty">جارٍ تحميل السجل...</div></section>
+  </section>`;
+  document.getElementById("waSave").onclick=save;
+  document.getElementById("waSend").onclick=send;
+  document.getElementById("waRetry").onclick=retry;
+  document.getElementById("waRefresh").onclick=load;
+  ["waSearch","waFilter"].forEach(id=>document.getElementById(id).addEventListener(id==="waSearch"?"input":"change",()=>render(window.waData?.logs||[])));
+  load();
+ }
+ function msg(t){if(typeof showSuccess==="function")showSuccess(t,"مركز التنبيهات");else alert(t);}
+ async function load(){
+  try{
+   const r=await api("getWhatsAppCenter");if(!r.success)throw Error(r.message||"تعذر تحميل المركز");window.waData=r;
+   document.getElementById("waConnection").innerHTML="<i></i> متصل بالخادم";document.getElementById("waConnection").classList.add("is-online");
+   document.getElementById("waPending").textContent=r.pendingCount??0;document.getElementById("waWeek").textContent=r.week||"الأسبوع الحالي";
+   document.getElementById("waAccepted").textContent=r.acceptedToday??0;document.getElementById("waFailed").textContent=r.failedToday??0;
+   const s=r.settings||{};[1,2,3].forEach(n=>document.getElementById("waT"+n).value=s["time"+n]||["10:00","16:00","19:00"][n-1]);
+   document.getElementById("waEnabled").checked=String(s.enabled)==="true";document.getElementById("waState").textContent=String(s.enabled)==="true"?"مفعّلة":"متوقفة";render(r.logs||[]);
+  }catch(e){document.getElementById("waConnection").textContent="تعذر الاتصال";document.getElementById("waLogRows").textContent=e.message;}
+ }
+ function render(rows){
+  const q=(document.getElementById("waSearch")?.value||"").toLowerCase(),f=document.getElementById("waFilter")?.value||"";
+  const a=rows.filter(x=>(!f||x.status===f)&&(!q||String(x.employeeName+" "+x.department).toLowerCase().includes(q)));
+  const root=document.getElementById("waLogRows");if(!a.length){root.className="wa-empty";root.textContent="لا توجد عمليات إرسال مطابقة";return;}
+  root.className="wa-table-wrap";root.innerHTML=`<table class="wa-table"><thead><tr><th>الموظف</th><th>القسم</th><th>الجوال</th><th>وقت المحاولة</th><th>الحالة</th><th>المصدر</th></tr></thead><tbody>${a.map(x=>`<tr><td>${esc(x.employeeName)}</td><td>${esc(x.department)}</td><td dir="ltr">${esc(x.phone)}</td><td>${esc(date(x.createdAt))}</td><td><span class="wa-status ${x.status==="accepted"?"accepted":"failed"}">${status(x.status)}</span></td><td>${x.source==="scheduled"?"تلقائي":x.source==="retry"?"إعادة محاولة":"يدوي"}</td></tr>`).join("")}</tbody></table>`;
+ }
+ async function save(){
+  const enabled=document.getElementById("waEnabled").checked;
+  if(enabled&&!confirm("سيتم تفعيل إرسال واتساب تلقائيًا يوميًا في المواعيد المحددة للمتأخرين. هل توافق؟"))return;
+  const b=document.getElementById("waSave");b.disabled=true;
+  try{const r=await api("saveWhatsAppSettings",{enabled,time1:document.getElementById("waT1").value,time2:document.getElementById("waT2").value,time3:document.getElementById("waT3").value});if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){alert(e.message);}finally{b.disabled=false;}
+ }
+ async function send(){
+  if(!confirm("تأكيد إرسال قالب واتساب الآن إلى جميع الموظفين النشطين الذين لم يرفعوا تقرير الأسبوع الحالي ولديهم رقم صالح؟"))return;
+  const b=document.getElementById("waSend");b.disabled=true;
+  try{const r=await api("sendWhatsAppReminders");if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){alert(e.message);}finally{b.disabled=false;}
+ }
+ async function retry(){
+  if(!confirm("إعادة إرسال الرسائل الفاشلة المؤهلة فقط؟"))return;
+  const b=document.getElementById("waRetry");b.disabled=true;
+  try{const r=await api("retryWhatsAppFailed");if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){alert(e.message);}finally{b.disabled=false;}
+ }
+ document.addEventListener("click",e=>{const c=e.target.closest('.menu-card[data-page="whatsapp"]');if(!c)return;document.querySelectorAll(".menu-card").forEach(x=>x.classList.remove("active"));c.classList.add("active");open();});
+ window.openWhatsAppCenter=open;
 })();
