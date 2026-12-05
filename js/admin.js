@@ -357,7 +357,8 @@ document.addEventListener("click",e=>{
 async function saveEmployee(){
     const get=id=>document.getElementById(id);
     const name=get("empName")?.value.trim()||"", phone=normalizeEmployeePhone(get("empPhone")?.value||""), username=get("empUsername")?.value.trim()||"", password=get("empPassword")?.value.trim()||"", department=get("empDepartment")?.value||"", role=get("empRole")?.value||"employee";
-    if(!name||!username||!password){alert("يرجى إدخال الاسم واسم المستخدم وكلمة المرور");return;}\n    if(get("empPhone")?.value.trim() && !phone){alert("رقم الجوال غير صحيح. استخدم الصيغة الدولية مثل +9665XXXXXXXX");return;}
+    if(!name||!username||!password){alert("يرجى إدخال الاسم واسم المستخدم وكلمة المرور");return;}
+    if(get("empPhone")?.value.trim() && !phone){alert("رقم الجوال غير صحيح. استخدم الصيغة الدولية مثل +9665XXXXXXXX");return;}
     const btn=get("saveEmployee");
     if(btn){btn.disabled=true;btn.dataset.old=btn.innerHTML;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> جارٍ الحفظ...';}
     try{
