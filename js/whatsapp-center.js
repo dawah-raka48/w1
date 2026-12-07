@@ -31,7 +31,27 @@
   ["waSearch","waFilter"].forEach(id=>document.getElementById(id).addEventListener(id==="waSearch"?"input":"change",()=>render(window.waData?.logs||[])));
   load();
  }
- function msg(t){if(typeof showSuccess==="function")showSuccess(t,"مركز التنبيهات");else alert(t);}
+
+ function modal({title="تأكيد العملية",message="",icon="fa-calendar-check",confirmText="تأكيد",cancelText="إلغاء",hideCancel=false}){
+  return new Promise(resolve=>{
+   const old=document.getElementById("waDialog");if(old)old.remove();
+   const el=document.createElement("div");el.id="waDialog";el.className="wa-dialog-backdrop";
+   el.innerHTML=`<section class="wa-dialog" role="dialog" aria-modal="true" aria-labelledby="waDialogTitle">
+    <button type="button" class="wa-dialog-close" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button>
+    <div class="wa-dialog-icon"><i class="fa-solid ${icon}"></i></div>
+    <h3 id="waDialogTitle">${esc(title)}</h3><p>${esc(message)}</p>
+    <div class="wa-dialog-actions">${hideCancel?"":'<button type="button" class="wa-dialog-cancel">'+esc(cancelText)+'</button>'}<button type="button" class="wa-dialog-confirm">${esc(confirmText)}</button></div>
+   </section>`;
+   document.body.appendChild(el);
+   const finish=v=>{el.remove();resolve(v);};
+   el.querySelector(".wa-dialog-close").onclick=()=>finish(false);
+   el.querySelector(".wa-dialog-cancel")?.addEventListener("click",()=>finish(false));
+   el.querySelector(".wa-dialog-confirm").onclick=()=>finish(true);
+   el.addEventListener("click",e=>{if(e.target===el)finish(false);});
+  });
+ }
+ function msg(t){if(typeof showSuccess==="function")showSuccess(t,"مركز التنبيهات");else modal({title:"تم بنجاح",message:t,icon:"fa-circle-check",confirmText:"حسنًا",hideCancel:true});}
+
  async function load(){
   try{
    const r=await api("getWhatsAppCenter");if(!r.success)throw Error(r.message||"تعذر تحميل المركز");window.waData=r;
@@ -50,17 +70,17 @@
  }
  async function save(){
   const enabled=document.getElementById("waEnabled").checked;
-  if(enabled&&!confirm("سيتم تفعيل إرسال واتساب تلقائيًا يوميًا في المواعيد المحددة للمتأخرين. هل توافق؟"))return;
+  if(enabled&&!await modal({title:"تأكيد تفعيل الجدولة",message:"سيتم إرسال رسائل واتساب تلقائيًا يوميًا في المواعيد المحددة للموظفين المتأخرين عن رفع التقرير. هل توافق على التفعيل؟",icon:"fa-calendar-check",confirmText:"تأكيد التفعيل"}))return;
   const b=document.getElementById("waSave");b.disabled=true;
   try{const r=await api("saveWhatsAppSettings",{enabled,templateName:document.getElementById("waTemplate").value,time1:document.getElementById("waT1").value,time2:document.getElementById("waT2").value,time3:document.getElementById("waT3").value});if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){alert(e.message);}finally{b.disabled=false;}
  }
  async function send(){
-  if(!confirm("تأكيد إرسال قالب واتساب الآن إلى جميع الموظفين النشطين الذين لم يرفعوا تقرير الأسبوع الحالي ولديهم رقم صالح؟"))return;
+  if(!await modal({title:"تأكيد الإرسال اليدوي",message:"سيتم إرسال قالب واتساب الآن إلى الموظفين النشطين الذين لم يرفعوا تقرير الأسبوع الحالي ولديهم رقم جوال صالح. هل تريد المتابعة؟",icon:"fa-paper-plane",confirmText:"إرسال الآن"}))return;
   const b=document.getElementById("waSend");b.disabled=true;
   try{const r=await api("sendWhatsAppReminders",{templateName:document.getElementById("waTemplate").value});if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){alert(e.message);}finally{b.disabled=false;}
  }
  async function retry(){
-  if(!confirm("إعادة إرسال الرسائل الفاشلة المؤهلة فقط؟"))return;
+  if(!await modal({title:"إعادة محاولة الإرسال",message:"سيتم إعادة محاولة إرسال الرسائل الفاشلة المؤهلة فقط. هل تريد المتابعة؟",icon:"fa-rotate",confirmText:"إعادة المحاولة"}))return;
   const b=document.getElementById("waRetry");b.disabled=true;
   try{const r=await api("retryWhatsAppFailed");if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){alert(e.message);}finally{b.disabled=false;}
  }
