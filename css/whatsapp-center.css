@@ -65,3 +65,13 @@ body.dark .wa-notice{background:rgba(217,155,50,.09);border-color:rgba(217,155,5
 @keyframes waDialogIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 body.dark .wa-dialog{background:var(--surface);border-color:var(--border)}
 @media(max-width:480px){.wa-dialog{padding:30px 19px 22px}.wa-dialog h3{font-size:19px}.wa-dialog-actions button{min-width:0;flex:1}}
+
+.wa-manager-control{margin:0 0 15px;border-right:4px solid #16a765}
+.wa-manager-control-body{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.wa-manager-control-body>div{display:grid;gap:6px}
+.wa-manager-control-body strong{font-size:13px}
+.wa-manager-control-body p{margin:0;color:var(--text-light);font-size:11px;line-height:1.8}
+.wa-manager-control-body small{font-size:11px;color:var(--text-light)}
+.wa-manager-control-body button{min-width:145px}
+.wa-manager-control-body button.wa-manager-on{background:#fff0f0;color:#c83232;border-color:#f3cccc}
+@media(max-width:600px){.wa-manager-control-body{align-items:stretch;flex-direction:column}.wa-manager-control-body button{width:100%}}
