@@ -48,3 +48,20 @@ body.dark .wa-notice{background:rgba(217,155,50,.09);border-color:rgba(217,155,5
 @media(max-width:1000px){.wa-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.wa-layout{grid-template-columns:1fr}}
 @media(max-width:600px){.wa-heading{align-items:flex-start;flex-direction:column}.wa-heading h1{font-size:22px}.wa-stats{gap:8px}.wa-stat{padding:11px;gap:8px}.wa-stat-icon{width:35px;height:35px;flex-basis:35px;font-size:15px}.wa-stat strong{font-size:20px}.wa-stat small{font-size:10px}.wa-reminder-row{gap:7px;flex-wrap:wrap}.wa-reminder-info{flex:1 1 110px}.wa-time-field input{width:94px}.wa-panel{padding:14px}.wa-panel-foot{align-items:flex-start;flex-direction:column}.wa-panel-foot .wa-btn{width:100%}.wa-log-filters>*{width:100%}}
 .wa-template-field{display:grid;gap:7px;width:100%;text-align:right;font-size:11px;font-weight:800;color:var(--text-light);margin:0 0 13px}.wa-template-field select{width:100%;min-height:43px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);font:inherit;font-size:12px}
+
+/* Native-looking confirmation dialog integrated with W1 design system */
+.wa-dialog-backdrop{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:rgba(15,23,42,.48);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:waFadeIn .18s ease}
+.wa-dialog{position:relative;width:min(100%,460px);padding:34px 30px 27px;border:1px solid var(--border);border-radius:22px;background:var(--surface);color:var(--text);box-shadow:0 24px 70px rgba(15,23,42,.22);text-align:center;animation:waDialogIn .22s ease}
+.wa-dialog-close{position:absolute;top:15px;right:15px;width:36px;height:36px;border:0;border-radius:11px;background:var(--surface-2);color:var(--text-light);font-size:15px;cursor:pointer}
+.wa-dialog-icon{width:70px;height:70px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:rgba(22,167,101,.11);color:#16a765;font-size:29px}
+.wa-dialog h3{margin:0 0 10px;font-size:22px;font-weight:850;color:var(--text)}
+.wa-dialog p{margin:0 auto 24px;max-width:360px;color:var(--text-light);font-size:13px;line-height:1.9}
+.wa-dialog-actions{display:flex;justify-content:center;gap:10px}
+.wa-dialog-actions button{min-width:125px;min-height:46px;padding:10px 20px;border:0;border-radius:12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;transition:transform .15s,filter .15s}
+.wa-dialog-actions button:hover{filter:brightness(.97);transform:translateY(-1px)}
+.wa-dialog-confirm{background:var(--primary);color:#fff}
+.wa-dialog-cancel{background:var(--surface-2);border:1px solid var(--border)!important;color:var(--text)}
+@keyframes waFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes waDialogIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+body.dark .wa-dialog{background:var(--surface);border-color:var(--border)}
+@media(max-width:480px){.wa-dialog{padding:30px 19px 22px}.wa-dialog h3{font-size:19px}.wa-dialog-actions button{min-width:0;flex:1}}
