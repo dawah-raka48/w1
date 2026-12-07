@@ -14,6 +14,7 @@
     <article class="wa-stat"><span class="wa-stat-icon red"><i class="fa-solid fa-circle-exclamation"></i></span><div><small>رسائل فشلت اليوم</small><strong id="waFailed">—</strong><em>قابلة لإعادة المحاولة</em></div></article>
     <article class="wa-stat"><span class="wa-stat-icon blue"><i class="fa-regular fa-clock"></i></span><div><small>حالة الجدولة</small><strong id="waState">متوقفة</strong><em>Asia/Riyadh</em></div></article>
    </div>
+   <section class="wa-panel wa-manager-control"><div class="wa-panel-head"><div><span>تذكير رؤساء الأقسام</span><h2>تذكير رئيس قسم الإعلام</h2></div><i class="fa-solid fa-user-tie"></i></div><div class="wa-manager-control-body"><div><strong>موعد الإرسال: الخميس، 7:00 مساءً</strong><p>القالب: weekly_report01 — يتضمن عدد وأسماء الموظفين المتأخرين (حتى 6 أسماء). التجربة الحالية لقسم الإعلام فقط.</p><small id="waManagerState">جارٍ قراءة الحالة...</small></div><button id="waManagerToggle" class="wa-btn wa-btn-muted" type="button" disabled>تحميل الحالة...</button></div></section>
    <div class="wa-layout"><section class="wa-panel wa-schedule"><div class="wa-panel-head"><div><span>جدولة التذكيرات</span><h2>مواعيد الإرسال</h2></div><i class="fa-regular fa-calendar-check"></i></div>
     <p class="wa-muted">يُستهدف الموظفون النشطون الذين لم يرفعوا تقرير الأسبوع الحالي فقط.</p>
     <div class="wa-reminder-row"><div class="wa-reminder-number">01</div><div class="wa-reminder-info"><strong>التذكير الأول — رسالة أولى</strong><small>القالب: weekly_report_reminder202612</small></div><label class="wa-time-field">الوقت<input id="waT1" type="time" value="10:00"></label></div>
@@ -25,6 +26,7 @@
    <section class="wa-panel wa-logs"><div class="wa-panel-head"><div><span>سجل العمليات</span><h2>سجل إرسال التنبيهات</h2></div><i class="fa-solid fa-list-check"></i></div><div class="wa-log-filters"><input id="waSearch" type="search" placeholder="بحث باسم الموظف أو القسم"><select id="waFilter"><option value="">كل الحالات</option><option value="accepted">قبول من المزود</option><option value="failed">فشل</option></select><button id="waRefresh" class="wa-btn wa-btn-muted">تحديث السجل</button></div><div id="waLogRows" class="wa-empty">جارٍ تحميل السجل...</div></section>
   </section>`;
   document.getElementById("waSave").onclick=save;
+  document.getElementById("waManagerToggle").onclick=toggleManagerReminder;
   document.getElementById("waSend").onclick=send;
   document.getElementById("waRetry").onclick=retry;
   document.getElementById("waRefresh").onclick=load;
@@ -59,7 +61,9 @@
    document.getElementById("waPending").textContent=r.pendingCount??0;document.getElementById("waWeek").textContent=r.week||"الأسبوع الحالي";
    document.getElementById("waAccepted").textContent=r.acceptedToday??0;document.getElementById("waFailed").textContent=r.failedToday??0;
    const s=r.settings||{};document.getElementById("waTemplate").value=s.templateName||"weekly_report_reminder202612";[1,2,3].forEach(n=>document.getElementById("waT"+n).value=s["time"+n]||["10:00","16:00","19:00"][n-1]);
-   document.getElementById("waEnabled").checked=String(s.enabled)==="true";document.getElementById("waState").textContent=String(s.enabled)==="true"?"مفعّلة":"متوقفة";render(r.logs||[]);
+   document.getElementById("waEnabled").checked=String(s.enabled)==="true";document.getElementById("waState").textContent=String(s.enabled)==="true"?"مفعّلة":"متوقفة";
+   const managerOn=!!r.managerReminderEnabled;const managerButton=document.getElementById("waManagerToggle");managerButton.disabled=false;managerButton.dataset.enabled=String(managerOn);managerButton.textContent=managerOn?"إيقاف التذكير":"تشغيل التذكير";managerButton.classList.toggle("wa-manager-on",managerOn);
+   document.getElementById("waManagerState").textContent=managerOn?"التذكير مفعّل — سيتم الإرسال يوم الخميس الساعة 7 مساءً":"التذكير متوقف — لن يتم إرسال رسائل لرئيس القسم";render(r.logs||[]);
   }catch(e){document.getElementById("waConnection").textContent="تعذر الاتصال";document.getElementById("waLogRows").textContent=e.message;}
  }
  function render(rows){
@@ -73,6 +77,15 @@
   if(enabled&&!await modal({title:"تأكيد تفعيل الجدولة",message:"سيتم إرسال رسائل واتساب تلقائيًا يوميًا في المواعيد المحددة للموظفين المتأخرين عن رفع التقرير. هل توافق على التفعيل؟",icon:"fa-calendar-check",confirmText:"تأكيد التفعيل"}))return;
   const b=document.getElementById("waSave");b.disabled=true;
   try{const r=await api("saveWhatsAppSettings",{enabled,templateName:document.getElementById("waTemplate").value,time1:document.getElementById("waT1").value,time2:document.getElementById("waT2").value,time3:document.getElementById("waT3").value});if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){await modal({title:"تعذر إتمام العملية",message:e.message,icon:"fa-circle-exclamation",confirmText:"حسنًا",hideCancel:true});}finally{b.disabled=false;}
+ }
+
+ async function toggleManagerReminder(){
+  const b=document.getElementById("waManagerToggle");const enabled=b.dataset.enabled!=="true";
+  const ok=await modal({title:enabled?"تأكيد تشغيل تذكير رئيس القسم":"تأكيد إيقاف تذكير رئيس القسم",message:enabled?"سيتم إرسال تذكير واتساب إلى رئيس قسم الإعلام كل يوم خميس الساعة 7 مساءً، متضمنًا أسماء الموظفين المتأخرين. لن تُرسل رسالة الآن. هل تريد التشغيل؟":"سيتم إيقاف موعد تذكير رئيس قسم الإعلام، ولن تُرسل رسائل تلقائية حتى تعيد تشغيله. هل تريد الإيقاف؟",icon:enabled?"fa-calendar-check":"fa-pause-circle",confirmText:enabled?"تشغيل التذكير":"إيقاف التذكير"});
+  if(!ok)return;b.disabled=true;
+  try{const r=await api("setManagerReminderEnabled",{enabled});if(!r.success)throw Error(r.message||"تعذر تحديث حالة التذكير");await modal({title:"تم تحديث الإعداد",message:r.message,icon:"fa-circle-check",confirmText:"حسنًا",hideCancel:true});await load();}
+  catch(e){await modal({title:"تعذر تحديث التذكير",message:e.message,icon:"fa-circle-exclamation",confirmText:"حسنًا",hideCancel:true});}
+  finally{b.disabled=false;}
  }
  async function send(){
   if(!await modal({title:"تأكيد الإرسال اليدوي",message:"سيتم إرسال قالب واتساب الآن إلى الموظفين النشطين الذين لم يرفعوا تقرير الأسبوع الحالي ولديهم رقم جوال صالح. هل تريد المتابعة؟",icon:"fa-paper-plane",confirmText:"إرسال الآن"}))return;
