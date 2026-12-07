@@ -14,7 +14,7 @@
     <article class="wa-stat"><span class="wa-stat-icon red"><i class="fa-solid fa-circle-exclamation"></i></span><div><small>رسائل فشلت اليوم</small><strong id="waFailed">—</strong><em>قابلة لإعادة المحاولة</em></div></article>
     <article class="wa-stat"><span class="wa-stat-icon blue"><i class="fa-regular fa-clock"></i></span><div><small>حالة الجدولة</small><strong id="waState">متوقفة</strong><em>Asia/Riyadh</em></div></article>
    </div>
-   <section class="wa-panel wa-manager-control"><div class="wa-panel-head"><div><span>تذكير رؤساء الأقسام</span><h2>تذكير رؤساء الأقسام</h2></div><i class="fa-solid fa-user-tie"></i></div><div class="wa-manager-control-body"><div><strong>موعد الإرسال: الخميس، 7:00 مساءً</strong><p>القالب: weekly_report01 — يتضمن عدد وأسماء الموظفين المتأخرين (حتى 6 أسماء). التجربة الحالية لكل قسم فقط.</p><small id="waManagerState">جارٍ قراءة الحالة...</small></div><button id="waManagerToggle" class="wa-btn wa-btn-muted" type="button" disabled>تحميل الحالة...</button></div></section>
+   <section class="wa-panel wa-manager-control"><div class="wa-panel-head"><div><span>تذكير رؤساء الأقسام</span><h2>تذكير رؤساء الأقسام</h2></div><i class="fa-solid fa-user-tie"></i></div><div class="wa-manager-control-body"><div><strong>موعد الإرسال: الخميس، 7:00 مساءً</strong><p>القالب: weekly_report01 — يتضمن عدد وأسماء الموظفين المتأخرين (حتى 6 أسماء). التجربة الحالية لكل قسم فقط.</p><small id="waManagerState">جارٍ قراءة الحالة...</small></div><div class="wa-manager-actions"><button id="waManagerSend" class="wa-btn wa-btn-send" type="button">إرسال تذكير الآن</button><button id="waManagerToggle" class="wa-btn wa-btn-muted" type="button" disabled>تحميل الحالة...</button></div></div></section>
    <div class="wa-layout"><section class="wa-panel wa-schedule"><div class="wa-panel-head"><div><span>جدولة التذكيرات</span><h2>مواعيد الإرسال</h2></div><i class="fa-regular fa-calendar-check"></i></div>
     <p class="wa-muted">يُستهدف الموظفون النشطون الذين لم يرفعوا تقرير الأسبوع الحالي فقط.</p>
     <div class="wa-reminder-row"><div class="wa-reminder-number">01</div><div class="wa-reminder-info"><strong>التذكير الأول — رسالة أولى</strong><small>القالب: weekly_report_reminder202612</small></div><label class="wa-time-field">الوقت<input id="waT1" type="time" value="10:00"></label></div>
@@ -27,6 +27,7 @@
   </section>`;
   document.getElementById("waSave").onclick=save;
   document.getElementById("waManagerToggle").onclick=toggleManagerReminder;
+  document.getElementById("waManagerSend").onclick=sendManagerReminderNow;
   document.getElementById("waSend").onclick=send;
   document.getElementById("waRetry").onclick=retry;
   document.getElementById("waRefresh").onclick=load;
@@ -79,6 +80,15 @@
   try{const r=await api("saveWhatsAppSettings",{enabled,templateName:document.getElementById("waTemplate").value,time1:document.getElementById("waT1").value,time2:document.getElementById("waT2").value,time3:document.getElementById("waT3").value});if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){await modal({title:"تعذر إتمام العملية",message:e.message,icon:"fa-circle-exclamation",confirmText:"حسنًا",hideCancel:true});}finally{b.disabled=false;}
  }
 
+
+ async function sendManagerReminderNow(){
+  const ok=await modal({title:"تأكيد الإرسال المباشر",message:"سيتم إرسال قالب weekly_report01 الآن إلى رؤساء جميع الأقسام الذين لديهم موظفون لم يرفعوا التقرير الأسبوعي. سيتم إرسال بيانات كل قسم إلى رئيسه فقط. هل تريد المتابعة؟",icon:"fa-paper-plane",confirmText:"إرسال الآن"});
+  if(!ok)return;
+  const b=document.getElementById("waManagerSend");b.disabled=true;
+  try{const r=await api("sendManagerWhatsAppReminders",{});if(!r.success)throw Error(r.message||"تعذر تنفيذ الإرسال");await modal({title:"نتيجة الإرسال المباشر",message:r.message+" عدد الرسائل المقبولة: "+(r.sent??0)+"، الفاشلة: "+(r.failed??0)+"، المستبعدة: "+(r.skipped??0)+".",icon:"fa-circle-check",confirmText:"حسنًا",hideCancel:true});await load();}
+  catch(e){await modal({title:"تعذر الإرسال",message:e.message,icon:"fa-circle-exclamation",confirmText:"حسنًا",hideCancel:true});}
+  finally{b.disabled=false;}
+ }
  async function toggleManagerReminder(){
   const b=document.getElementById("waManagerToggle");const enabled=b.dataset.enabled!=="true";
   const ok=await modal({title:enabled?"تأكيد تشغيل تذكير رؤساء الأقسام":"تأكيد إيقاف تذكير رئيس القسم",message:enabled?"سيتم إرسال تذكير واتساب إلى رؤساء الأقسام كل يوم خميس الساعة 7 مساءً، متضمنًا أسماء الموظفين المتأخرين. لن تُرسل رسالة الآن. هل تريد التشغيل؟":"سيتم إيقاف موعد تذكير رؤساء الأقسام، ولن تُرسل رسائل تلقائية حتى تعيد تشغيله. هل تريد الإيقاف؟",icon:enabled?"fa-calendar-check":"fa-pause-circle",confirmText:enabled?"تشغيل التذكير":"إيقاف التذكير"});
