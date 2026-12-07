@@ -77,12 +77,12 @@
  async function send(){
   if(!await modal({title:"تأكيد الإرسال اليدوي",message:"سيتم إرسال قالب واتساب الآن إلى الموظفين النشطين الذين لم يرفعوا تقرير الأسبوع الحالي ولديهم رقم جوال صالح. هل تريد المتابعة؟",icon:"fa-paper-plane",confirmText:"إرسال الآن"}))return;
   const b=document.getElementById("waSend");b.disabled=true;
-  try{const r=await api("sendWhatsAppReminders",{templateName:document.getElementById("waTemplate").value});if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){alert(e.message);}finally{b.disabled=false;}
+  try{const r=await api("sendWhatsAppReminders",{templateName:document.getElementById("waTemplate").value});if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){await modal({title:"تعذر إتمام العملية",message:e.message,icon:"fa-circle-exclamation",confirmText:"حسنًا",hideCancel:true});}finally{b.disabled=false;}
  }
  async function retry(){
   if(!await modal({title:"إعادة محاولة الإرسال",message:"سيتم إعادة محاولة إرسال الرسائل الفاشلة المؤهلة فقط. هل تريد المتابعة؟",icon:"fa-rotate",confirmText:"إعادة المحاولة"}))return;
   const b=document.getElementById("waRetry");b.disabled=true;
-  try{const r=await api("retryWhatsAppFailed");if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){alert(e.message);}finally{b.disabled=false;}
+  try{const r=await api("retryWhatsAppFailed");if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){await modal({title:"تعذر إتمام العملية",message:e.message,icon:"fa-circle-exclamation",confirmText:"حسنًا",hideCancel:true});}finally{b.disabled=false;}
  }
  document.addEventListener("click",e=>{const c=e.target.closest('.menu-card[data-page="whatsapp"]');if(!c)return;document.querySelectorAll(".menu-card").forEach(x=>x.classList.remove("active"));c.classList.add("active");open();});
  window.openWhatsAppCenter=open;
