@@ -15,6 +15,14 @@
     <article class="wa-stat"><span class="wa-stat-icon blue"><i class="fa-regular fa-clock"></i></span><div><small>حالة الجدولة</small><strong id="waState">متوقفة</strong><em>Asia/Riyadh</em></div></article>
    </div>
    <section class="wa-panel wa-manager-control"><div class="wa-panel-head"><div><span>تذكير رؤساء الأقسام</span><h2>تذكير رؤساء الأقسام</h2></div><i class="fa-solid fa-user-tie"></i></div><div class="wa-manager-control-body"><div><strong>موعد الإرسال: الخميس، 7:00 مساءً</strong><p>القالب: weekly_report01 — يتضمن عدد وأسماء الموظفين المتأخرين (حتى 6 أسماء). التجربة الحالية لكل قسم فقط.</p><small id="waManagerState">جارٍ قراءة الحالة...</small></div><div class="wa-manager-actions"><button id="waManagerSend" class="wa-btn wa-btn-send" type="button">إرسال تذكير الآن</button><button id="waManagerToggle" class="wa-btn wa-btn-muted" type="button" disabled>تحميل الحالة...</button></div></div></section>
+
+   <section class="wa-panel wa-accountability"><div class="wa-panel-head"><div><span>مساءلة الموظفين</span><h2>إرسال طلب توضيح عدم رفع التقرير</h2></div><i class="fa-solid fa-clipboard-question"></i></div>
+    <p class="wa-muted">القالب: weekly_report_missing_explanation — يرسل اسم الموظف والقسم. لا يظهر في القائمة إلا من لم يرفع التقرير ولديه رقم واتساب صالح.</p>
+    <div class="wa-accountability-settings"><label>يوم الإرسال الأسبوعي<select id="waAccDay"><option value="SUN">الأحد</option><option value="MON">الإثنين</option><option value="TUE">الثلاثاء</option><option value="WED">الأربعاء</option><option value="THU">الخميس</option><option value="FRI">الجمعة</option><option value="SAT">السبت</option></select></label><label>وقت الإرسال<input id="waAccTime" type="time" value="10:00"></label><label class="wa-enable-row"><input type="checkbox" id="waAccEnabled"><span><b>تفعيل المساءلة الأسبوعية</b><small>إرسال تلقائي في اليوم والوقت المحددين.</small></span></label><button id="waAccSave" class="wa-btn wa-btn-muted">حفظ إعدادات المساءلة</button></div>
+    <div class="wa-accountability-list-head"><strong>الموظفون المستحقون للمساءلة <span id="waAccCount">0</span></strong><div><button type="button" id="waAccSelectAll" class="wa-btn wa-btn-muted">تحديد الكل</button><button type="button" id="waAccRefresh" class="wa-btn wa-btn-muted">تحديث</button></div></div>
+    <div id="waAccEmployees" class="wa-acc-employees"><div class="wa-empty">جارٍ تحميل الموظفين...</div></div>
+    <div class="wa-accountability-footer"><span id="waAccHint">حدد الموظفين المراد مساءلتهم.</span><button id="waAccSend" class="wa-btn wa-btn-send"><i class="fa-brands fa-whatsapp"></i> إرسال المساءلة للمحدد</button></div>
+   </section>
    <div class="wa-layout"><section class="wa-panel wa-schedule"><div class="wa-panel-head"><div><span>جدولة التذكيرات</span><h2>مواعيد الإرسال</h2></div><i class="fa-regular fa-calendar-check"></i></div>
     <p class="wa-muted">يُستهدف الموظفون النشطون الذين لم يرفعوا تقرير الأسبوع الحالي فقط.</p>
     <div class="wa-reminder-row"><div class="wa-reminder-number">01</div><div class="wa-reminder-info"><strong>التذكير الأول — رسالة أولى</strong><small>القالب: weekly_report_reminder202612</small></div><label class="wa-time-field">الوقت<input id="waT1" type="time" value="10:00"></label></div>
@@ -28,6 +36,10 @@
   document.getElementById("waSave").onclick=save;
   document.getElementById("waManagerToggle").onclick=toggleManagerReminder;
   document.getElementById("waManagerSend").onclick=sendManagerReminderNow;
+  document.getElementById("waAccSave").onclick=saveAccountability;
+  document.getElementById("waAccSend").onclick=sendAccountability;
+  document.getElementById("waAccRefresh").onclick=loadAccountability;
+  document.getElementById("waAccSelectAll").onclick=toggleAllAccountability;
   document.getElementById("waSend").onclick=send;
   document.getElementById("waRetry").onclick=retry;
   document.getElementById("waRefresh").onclick=load;
@@ -64,7 +76,7 @@
    const s=r.settings||{};document.getElementById("waTemplate").value=s.templateName||"weekly_report_reminder202612";[1,2,3].forEach(n=>document.getElementById("waT"+n).value=s["time"+n]||["10:00","16:00","19:00"][n-1]);
    document.getElementById("waEnabled").checked=String(s.enabled)==="true";document.getElementById("waState").textContent=String(s.enabled)==="true"?"مفعّلة":"متوقفة";
    const managerOn=!!r.managerReminderEnabled;const managerButton=document.getElementById("waManagerToggle");managerButton.disabled=false;managerButton.dataset.enabled=String(managerOn);managerButton.textContent=managerOn?"إيقاف التذكير":"تشغيل التذكير";managerButton.classList.toggle("wa-manager-on",managerOn);
-   document.getElementById("waManagerState").textContent=managerOn?"التذكير مفعّل — سيتم الإرسال يوم الخميس الساعة 7 مساءً":"التذكير متوقف — لن يتم إرسال رسائل لرؤساء الأقسام";render(r.logs||[]);
+   document.getElementById("waManagerState").textContent=managerOn?"التذكير مفعّل — سيتم الإرسال يوم الخميس الساعة 7 مساءً":"التذكير متوقف — لن يتم إرسال رسائل لرؤساء الأقسام";render(r.logs||[]);loadAccountability();
   }catch(e){document.getElementById("waConnection").textContent="تعذر الاتصال";document.getElementById("waLogRows").textContent=e.message;}
  }
  function render(rows){
@@ -80,6 +92,37 @@
   try{const r=await api("saveWhatsAppSettings",{enabled,templateName:document.getElementById("waTemplate").value,time1:document.getElementById("waT1").value,time2:document.getElementById("waT2").value,time3:document.getElementById("waT3").value});if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){await modal({title:"تعذر إتمام العملية",message:e.message,icon:"fa-circle-exclamation",confirmText:"حسنًا",hideCancel:true});}finally{b.disabled=false;}
  }
 
+
+
+ async function loadAccountability(){
+  const root=document.getElementById("waAccEmployees");if(!root)return;
+  try{
+   const r=await api("getAccountabilityCenter");if(!r.success)throw Error(r.message||"تعذر تحميل قائمة المساءلة");
+   window.waAccData=r;const s=r.settings||{};
+   document.getElementById("waAccDay").value=s.day||"FRI";document.getElementById("waAccTime").value=s.time||"10:00";document.getElementById("waAccEnabled").checked=String(s.enabled)==="true";
+   document.getElementById("waAccCount").textContent=(r.pendingEmployees||[]).length;
+   if(!r.pendingEmployees?.length){root.className="wa-empty";root.textContent="لا يوجد موظفون مستحقون للمساءلة حاليًا.";return;}
+   root.className="wa-acc-employees";root.innerHTML=r.pendingEmployees.map(e=>`<label class="wa-acc-employee"><input type="checkbox" class="waAccEmp" value="${esc(e.id)}" ${e.hasPhone?"":"disabled"}><span><b>${esc(e.name)}</b><small>${esc(e.department)} · ${e.hasPhone?esc(e.phone):"لا يوجد رقم واتساب صالح"}</small></span>${e.hasPhone?"":'<em>غير متاح</em>'}</label>`).join("");
+   document.querySelectorAll(".waAccEmp").forEach(x=>x.addEventListener("change",updateAccHint));updateAccHint();
+  }catch(e){root.className="wa-empty";root.textContent=e.message;}
+ }
+ function selectedAccountabilityIds(){return [...document.querySelectorAll(".waAccEmp:checked")].map(x=>x.value);}
+ function updateAccHint(){const n=selectedAccountabilityIds().length;const el=document.getElementById("waAccHint");if(el)el.textContent=n?"تم تحديد "+n+" موظفًا للمساءلة.":"حدد الموظفين المراد مساءلتهم.";}
+ function toggleAllAccountability(){const boxes=[...document.querySelectorAll(".waAccEmp:not(:disabled)")];const all=boxes.length&&boxes.every(x=>x.checked);boxes.forEach(x=>x.checked=!all);updateAccHint();}
+ async function saveAccountability(){
+  const enabled=document.getElementById("waAccEnabled").checked;
+  if(enabled&&!await modal({title:"تأكيد تفعيل المساءلة الأسبوعية",message:"سيتم إرسال قالب طلب توضيح عدم رفع التقرير تلقائيًا في اليوم والوقت المحددين، للموظفين الذين ما زالوا لم يرفعوا التقرير. هل توافق؟",icon:"fa-calendar-check",confirmText:"تفعيل الجدولة"}))return;
+  const b=document.getElementById("waAccSave");b.disabled=true;
+  try{const r=await api("saveAccountabilitySettings",{day:document.getElementById("waAccDay").value,time:document.getElementById("waAccTime").value,enabled});if(!r.success)throw Error(r.message||"تعذر حفظ الإعدادات");msg(r.message);await loadAccountability();}
+  catch(e){await modal({title:"تعذر حفظ الإعدادات",message:e.message,icon:"fa-circle-exclamation",confirmText:"حسنًا",hideCancel:true});}finally{b.disabled=false;}
+ }
+ async function sendAccountability(){
+  const ids=selectedAccountabilityIds();if(!ids.length){await modal({title:"لم يتم تحديد موظفين",message:"حدد موظفًا واحدًا على الأقل من القائمة.",icon:"fa-circle-info",confirmText:"حسنًا",hideCancel:true});return;}
+  if(!await modal({title:"تأكيد إرسال المساءلة",message:"سيتم إرسال القالب weekly_report_missing_explanation إلى "+ids.length+" موظفًا محددًا فقط. لا يمكن تكرار المساءلة للموظف نفسه عن التقرير الحالي بعد قبول المزود. هل تريد المتابعة؟",icon:"fa-paper-plane",confirmText:"إرسال المساءلة"}))return;
+  const b=document.getElementById("waAccSend");b.disabled=true;
+  try{const r=await api("sendAccountability",{employeeIds:ids});if(!r.success)throw Error(r.message||"تعذر الإرسال");await modal({title:"نتيجة الإرسال",message:r.message+" المقبولة: "+(r.sent||0)+"، الفاشلة: "+(r.failed||0)+"، المستبعدة: "+(r.skipped||0)+".",icon:"fa-circle-check",confirmText:"حسنًا",hideCancel:true});await loadAccountability();}
+  catch(e){await modal({title:"تعذر إرسال المساءلة",message:e.message,icon:"fa-circle-exclamation",confirmText:"حسنًا",hideCancel:true});}finally{b.disabled=false;}
+ }
 
  async function sendManagerReminderNow(){
   const ok=await modal({title:"تأكيد الإرسال المباشر",message:"سيتم إرسال قالب weekly_report01 الآن إلى رؤساء جميع الأقسام الذين لديهم موظفون لم يرفعوا التقرير الأسبوعي. سيتم إرسال بيانات كل قسم إلى رئيسه فقط. هل تريد المتابعة؟",icon:"fa-paper-plane",confirmText:"إرسال الآن"});
