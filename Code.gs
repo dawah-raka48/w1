@@ -1053,7 +1053,7 @@ function ensureWhatsAppSheets_() {
   const current = settings.getLastRow() > 1 ? settings.getRange(2, 1, settings.getLastRow()-1, 2).getDisplayValues() : [];
   const existing = new Set(current.map(r => r[0]));
   const defaults = [
-    ["enabled", "false"], ["time1", "10:00"], ["time2", "16:00"], ["time3", "19:00"],
+    ["enabled", "false"], ["day", "THU"], ["time1", "10:00"], ["time2", "16:00"], ["time3", "19:00"],
     ["templateName", WA_TEMPLATE_NAME], ["language", WA_TEMPLATE_LANGUAGE], ["timezone", W1_TIME_ZONE],
     ["lastScheduleUpdate", ""]
   ];
@@ -1125,6 +1125,8 @@ function saveWhatsAppSettings_(data) {
   const sortedTimes = times.map(timeMinutes_).sort((a,b)=>a-b);
   if (sortedTimes.some((value,index)=>index>0 && value-sortedTimes[index-1] < 31)) throw new Error("اترك 31 دقيقة على الأقل بين مواعيد التذكير لتجنب تداخل مواعيد التشغيل");
   const enabled = data.enabled === true || String(data.enabled) === "true";
+  // The three reminder slots share one weekly day: Thursday (Saudi Arabia).
+  writeWhatsAppSetting_("day", "THU");
   ["time1","time2","time3"].forEach((k,i)=>writeWhatsAppSetting_(k,times[i]));
   writeWhatsAppSetting_("enabled", enabled ? "true" : "false");
   writeWhatsAppSetting_("templateName", selectedTemplate);
@@ -1142,8 +1144,9 @@ function syncWhatsAppTriggers_(enabled, times) {
 function runScheduledWhatsAppReminders() {
   const settings=readWhatsAppSettings_();
   if (String(settings.enabled)!=="true") return {success:true,skipped:true,reason:"disabled"};
+  const scheduledDay = String(settings.day || "THU").toUpperCase();
   const day=Utilities.formatDate(new Date(),W1_TIME_ZONE,"u");
-  if (day !== "4") return {success:true,skipped:true,reason:"not_thursday"};
+  if (scheduledDay !== "THU" || day !== "4") return {success:true,skipped:true,reason:"not_scheduled_day"};
   const current=Utilities.formatDate(new Date(),W1_TIME_ZONE,"HH:mm");
   const slots=[
     {time:settings.time1, templateName:"weekly_report_reminder202612"},
