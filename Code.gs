@@ -91,6 +91,9 @@ function handleRequest(e) {
       case "setManagerReminderEnabled":
         requireRole_(session, ["admin"]);
         return json(setManagerReminderEnabled_(data.enabled));
+      case "sendManagerWhatsAppReminders":
+        requireRole_(session, ["admin"]);
+        return json(sendManagerWhatsAppReminders_());
       case "saveWhatsAppSettings":
         requireRole_(session, ["admin"]);
         return json(saveWhatsAppSettings_(data));
@@ -100,6 +103,15 @@ function handleRequest(e) {
       case "retryWhatsAppFailed":
         requireRole_(session, ["admin"]);
         return json(retryWhatsAppFailed_());
+      case "getAccountabilityCenter":
+        requireRole_(session, ["admin"]);
+        return json(getAccountabilityCenter_());
+      case "saveAccountabilitySettings":
+        requireRole_(session, ["admin"]);
+        return json(saveAccountabilitySettings_(data));
+      case "sendAccountability":
+        requireRole_(session, ["admin"]);
+        return json(sendAccountability_(data));
       default:
         return json({ success: false, message: "Unknown Action" });
     }
@@ -1028,9 +1040,14 @@ const WA_TEMPLATE_NAME = "weekly_report_reminder202612";
 const WA_TEMPLATE_LANGUAGE = "ar";
 
 function setupWhatsAppCenter() {
+  // Create or verify the original WhatsApp center sheets.
   ensureWhatsAppSheets_();
-  Logger.log("تم إنشاء/التحقق من شيتات WhatsAppSettings وWhatsAppLogs وWhatsAppQueue. لم يتم إرسال أي رسائل ولم يتم تفعيل الجدولة.");
-  return "WhatsApp Center sheets ready";
+
+  // Create or verify the employee-accountability settings and log sheets.
+  ensureAccountabilitySheets_();
+
+  Logger.log("تم إنشاء/التحقق من جميع أوراق واتساب: WhatsAppSettings وWhatsAppLogs وWhatsAppQueue وWhatsAppAccountability وWhatsAppAccountabilityLogs. لم يتم إرسال أي رسائل ولم يتم تفعيل أي جدولة.");
+  return "All WhatsApp and accountability sheets are ready";
 }
 
 function ensureWhatsAppSheets_() {
@@ -1125,7 +1142,7 @@ function saveWhatsAppSettings_(data) {
   const sortedTimes = times.map(timeMinutes_).sort((a,b)=>a-b);
   if (sortedTimes.some((value,index)=>index>0 && value-sortedTimes[index-1] < 31)) throw new Error("اترك 31 دقيقة على الأقل بين مواعيد التذكير لتجنب تداخل مواعيد التشغيل");
   const enabled = data.enabled === true || String(data.enabled) === "true";
-  // The three reminder slots share one weekly day: Thursday (Saudi Arabia).
+  // All three weekly reminder times are scheduled for Thursday (Saudi time).
   writeWhatsAppSetting_("day", "THU");
   ["time1","time2","time3"].forEach((k,i)=>writeWhatsAppSetting_(k,times[i]));
   writeWhatsAppSetting_("enabled", enabled ? "true" : "false");
@@ -1144,9 +1161,9 @@ function syncWhatsAppTriggers_(enabled, times) {
 function runScheduledWhatsAppReminders() {
   const settings=readWhatsAppSettings_();
   if (String(settings.enabled)!=="true") return {success:true,skipped:true,reason:"disabled"};
-  const scheduledDay = String(settings.day || "THU").toUpperCase();
-  const day=Utilities.formatDate(new Date(),W1_TIME_ZONE,"u");
-  if (scheduledDay !== "THU" || day !== "4") return {success:true,skipped:true,reason:"not_scheduled_day"};
+  const configuredDay = String(settings.day || "THU").toUpperCase();
+  const weekday = Utilities.formatDate(new Date(), W1_TIME_ZONE, "u"); // Monday=1 ... Thursday=4
+  if (configuredDay !== "THU" || weekday !== "4") return {success:true,skipped:true,reason:"not_thursday"};
   const current=Utilities.formatDate(new Date(),W1_TIME_ZONE,"HH:mm");
   const slots=[
     {time:settings.time1, templateName:"weekly_report_reminder202612"},
@@ -1158,7 +1175,7 @@ function runScheduledWhatsAppReminders() {
   return sendWhatsAppReminders_({source:"scheduled", reminderKey:nearest.time, templateName:nearest.templateName});
 }
 function timeMinutes_(v){const p=String(v||"0:0").split(":");return Number(p[0])*60+Number(p[1]);}
-function getHatifAccessToken_() {
+function getW1HatifAccessToken_() {
   const props=PropertiesService.getScriptProperties();
   const clientId=props.getProperty("HATIF_CLIENT_ID"), clientSecret=props.getProperty("HATIF_CLIENT_SECRET");
   if(!clientId||!clientSecret) throw new Error("إعدادات اتصال هاتف غير مكتملة في Script Properties");
@@ -1188,7 +1205,7 @@ function sendWhatsAppReminders_(options) {
     const allowedIds=Array.isArray(options.employeeIds)?new Set(options.employeeIds.map(String)):null;
     const candidates=pending.filter(e=>e.phone&&!done.has(e.id)&&(!allowedIds||allowedIds.has(e.id)));
     if(!candidates.length) return {success:true,sent:0,skipped:pending.length,message:"لا يوجد موظفون مستهدفون بأرقام صالحة أو لم يسبق تذكيرهم"};
-    const token=getHatifAccessToken_(); let accepted=0,failed=0;
+    const token=getW1HatifAccessToken_(); let accepted=0,failed=0;
     candidates.forEach(emp=>{
       const id=Utilities.getUuid(), now=new Date(), reminderKey=slotKey;
       let result;
@@ -1291,16 +1308,14 @@ function authorizeWhatsAppTriggers() {
 
 
 /* =====================================================
-   Weekly manager reminder - MEDIA department pilot
-   Sends only on Thursday at 19:00 Asia/Riyadh.
-   Uses existing Users, Reports and WhatsAppLogs sheets.
-   No immediate send is performed by the setup function.
+   Weekly manager reminders - ALL DEPARTMENTS
+   Thursday 19:00 Asia/Riyadh. Uses existing Users,
+   Reports and WhatsAppLogs sheets. No immediate send.
 ===================================================== */
 const WA_MANAGER_TEMPLATE_NAME = "weekly_report01";
-const WA_MANAGER_TEST_DEPARTMENT = "الإعلام";
-const WA_MANAGER_TRIGGER_HANDLER = "runMediaManagerWhatsAppReminder";
+const WA_MANAGER_TRIGGER_HANDLER = "runMediaManagerWhatsAppReminder"; // Keep handler name to preserve an already-installed trigger.
 
-/** Run once manually after saving this file to install the Thursday 19:00 trigger. */
+/** Run once manually only if the Thursday trigger has not already been installed. */
 function installMediaManagerReminderTrigger() {
   PropertiesService.getScriptProperties().setProperty("WA_MANAGER_REMINDER_ENABLED", "true");
   const triggers = ScriptApp.getProjectTriggers();
@@ -1309,16 +1324,15 @@ function installMediaManagerReminderTrigger() {
   ScriptApp.newTrigger(WA_MANAGER_TRIGGER_HANDLER)
     .timeBased().onWeekDay(ScriptApp.WeekDay.THURSDAY).atHour(19)
     .inTimezone(W1_TIME_ZONE).create();
-  Logger.log("تم إنشاء تذكير رئيس قسم الإعلام أسبوعيًا يوم الخميس الساعة 7 مساءً بتوقيت السعودية. لم يتم إرسال أي رسالة الآن.");
-  return "Media manager reminder trigger installed";
+  Logger.log("تم إنشاء التذكير الأسبوعي لجميع رؤساء الأقسام يوم الخميس الساعة 7 مساءً بتوقيت السعودية. لم يتم إرسال أي رسالة الآن.");
+  return "All-departments manager reminder trigger installed";
 }
 
-/** Optional pause switch: removes only the media-manager weekly trigger. */
 function pauseMediaManagerReminderTrigger() {
   PropertiesService.getScriptProperties().setProperty("WA_MANAGER_REMINDER_ENABLED", "false");
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === WA_MANAGER_TRIGGER_HANDLER)
     .forEach(t => ScriptApp.deleteTrigger(t));
-  Logger.log("تم إيقاف جدولة تذكير رئيس قسم الإعلام.");
+  Logger.log("تم إيقاف التذكير الأسبوعي لجميع رؤساء الأقسام.");
 }
 
 function isManagerReminderEnabled_() {
@@ -1336,15 +1350,25 @@ function setManagerReminderEnabled_(enabled) {
         .inTimezone(W1_TIME_ZONE).create();
     }
     props.setProperty("WA_MANAGER_REMINDER_ENABLED", "true");
-    return {success:true, enabled:true, message:"تم تشغيل تذكير رئيس قسم الإعلام كل خميس الساعة 7 مساءً."};
+    return {success:true, enabled:true, message:"تم تشغيل تذكير جميع رؤساء الأقسام كل خميس الساعة 7 مساءً بتوقيت السعودية."};
   }
   triggers.forEach(t => ScriptApp.deleteTrigger(t));
   props.setProperty("WA_MANAGER_REMINDER_ENABLED", "false");
-  return {success:true, enabled:false, message:"تم إيقاف تذكير رئيس قسم الإعلام."};
+  return {success:true, enabled:false, message:"تم إيقاف التذكير التلقائي لجميع رؤساء الأقسام."};
 }
 
+/** Existing trigger handler name retained so the installed trigger continues to work. */
 function runMediaManagerWhatsAppReminder() {
-  if (!isManagerReminderEnabled_()) return {success:true, skipped:true, reason:"disabled", message:"تذكير رؤساء الأقسام متوقف من إعدادات المنصة."};
+  return processManagerWhatsAppReminders_(false);
+}
+
+// Manual send from the admin platform. Does not depend on the scheduled toggle.
+function sendManagerWhatsAppReminders_() {
+  return processManagerWhatsAppReminders_(true);
+}
+
+function processManagerWhatsAppReminders_(manual) {
+  if (!manual && !isManagerReminderEnabled_()) return {success:true, skipped:true, reason:"disabled", message:"تذكير رؤساء الأقسام متوقف من إعدادات المنصة."};
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -1354,51 +1378,93 @@ function runMediaManagerWhatsAppReminder() {
     if (!usersSheet || !reportsSheet) throw new Error("تعذر العثور على شيت Users أو Reports");
     const userRows = usersSheet.getDataRange().getValues().slice(1);
     const reportRows = reportsSheet.getDataRange().getValues().slice(1);
-    const departmentKey = normalizeArabicDepartment_(WA_MANAGER_TEST_DEPARTMENT);
     const managers = userRows.filter(r =>
       String(r[5] || "").trim().toLowerCase() === "manager" &&
       String(r[6] || "").trim().toLowerCase() === "active" &&
-      normalizeArabicDepartment_(r[4]).includes(departmentKey)
+      String(r[4] || "").trim()
     );
-    const employees = userRows.filter(r =>
-      String(r[5] || "").trim().toLowerCase() === "employee" &&
-      String(r[6] || "").trim().toLowerCase() === "active" &&
-      normalizeArabicDepartment_(r[4]).includes(departmentKey)
-    );
-    if (!managers.length) return {success:true,sent:0,message:"لم يتم العثور على رئيس قسم نشط لقسم الإعلام."};
+    const employeesByDepartment = new Map();
+    userRows.filter(r => String(r[5] || "").trim().toLowerCase() === "employee" && String(r[6] || "").trim().toLowerCase() === "active")
+      .forEach(r => {
+        const key = normalizeArabicDepartment_(r[4]);
+        if (!key) return;
+        if (!employeesByDepartment.has(key)) employeesByDepartment.set(key, []);
+        employeesByDepartment.get(key).push(r);
+      });
+    if (!managers.length) return {success:true,sent:0,message:"لم يتم العثور على رؤساء أقسام نشطين."};
 
     const week = getCurrentWeekLabel_();
     const uploaded = new Set(reportRows.filter(r => String(r[4] || "").trim() === week).map(r => String(r[1] || "").trim()));
-    const overdue = employees.filter(r => !uploaded.has(String(r[0] || "").trim()));
-    if (!overdue.length) return {success:true,sent:0,message:"جميع موظفي قسم الإعلام رفعوا تقاريرهم؛ لم تُرسل رسالة."};
-
     const sheets = ensureWhatsAppSheets_();
     const logSheet = sheets.logs;
     const existingLogs = logSheet.getLastRow() > 1 ? logSheet.getRange(2,1,logSheet.getLastRow()-1,13).getValues() : [];
-    const token = getHatifAccessToken_();
-    let accepted = 0, failed = 0, skipped = 0;
+    const token = getW1HatifAccessToken_();
+    let accepted = 0, failed = 0, skipped = 0, noOverdue = 0;
     managers.forEach(manager => {
       const managerId = String(manager[0] || "").trim();
       const managerName = String(manager[1] || "").trim();
+      const department = String(manager[4] || "").trim();
+      const departmentKey = normalizeArabicDepartment_(department);
       const phone = normalizeWhatsAppPhone_(manager[8]);
-      const alreadyAccepted = existingLogs.some(r => String(r[2]) === week && String(r[3]) === managerId && String(r[7]) === WA_MANAGER_TEMPLATE_NAME && String(r[8]) === "accepted" && String(r[11]) === "manager-weekly");
+      const deptEmployees = employeesByDepartment.get(departmentKey) || [];
+      const overdue = deptEmployees.filter(r => !uploaded.has(String(r[0] || "").trim()));
+      if (!overdue.length) { noOverdue++; return; }
+      const alreadyAccepted = existingLogs.some(r => String(r[2]) === week && String(r[3]) === managerId && String(r[7]) === WA_MANAGER_TEMPLATE_NAME && ["accepted","sending"].includes(String(r[8])) && ["manager-weekly","manager-manual"].includes(String(r[11])));
       if (alreadyAccepted || !phone) { skipped++; return; }
 
-      const names = overdue.slice(0,6).map(r => String(r[1] || "").trim());
-      while (names.length < 6) names.push("");
-      const values = [managerName, String(manager[4] || WA_MANAGER_TEST_DEPARTMENT), String(overdue.length), ...names];
-      const response = UrlFetchApp.fetch("https://api.voxa.sa/v1/whatsapp/service-account/sendTemplate", {
-        method:"post", contentType:"application/json",
-        headers:{Authorization:"Bearer "+token},
-        payload:JSON.stringify({ChannelId:PropertiesService.getScriptProperties().getProperty("HATIF_CHANNEL_ID"),TemplateName:WA_MANAGER_TEMPLATE_NAME,Language:WA_TEMPLATE_LANGUAGE,ToNumber:phone,Parameters:[{Type:"Body",Values:values.map(v=>({Type:"text",Text:String(v || "")}))}]}),
-        muteHttpExceptions:true
-      });
-      const code = response.getResponseCode(), body = response.getContentText();
-      const ok = code >= 200 && code < 300;
-      if (ok) accepted++; else failed++;
-      logSheet.appendRow([Utilities.getUuid(),new Date(),week,managerId,managerName,String(manager[4] || WA_MANAGER_TEST_DEPARTMENT),phone,WA_MANAGER_TEMPLATE_NAME,ok?"accepted":"failed",code,String(body).slice(0,1000),"manager-weekly",1]);
+      // The approved WhatsApp template weekly_report01 requires exactly 9
+      // non-empty Body parameters: manager, department, overdue count, and 6 names.
+      const names = overdue.slice(0, 6).map(r =>
+        String(r[1] || "").trim() || "غير محدد"
+      );
+      while (names.length < 6) {
+        names.push("لا يوجد");
+      }
+
+      const values = [
+        String(managerName || "رئيس القسم").trim(),
+        String(department || "القسم").trim(),
+        String(overdue.length),
+        ...names
+      ];
+
+      // Guard against missing/empty values before calling the provider.
+      if (values.length !== 9 || values.some(value => !String(value).trim())) {
+        throw new Error("بيانات قالب تذكير رؤساء الأقسام غير مكتملة؛ يجب إرسال 9 متغيرات غير فارغة.");
+      }
+      const logId = Utilities.getUuid();
+      const logCreatedAt = new Date();
+      const logSource = manual ? "manager-manual" : "manager-weekly";
+
+      // Write a durable STARTED record before contacting Hatif. This makes a stalled
+      // provider request visible in WhatsAppLogs instead of leaving no trace at all.
+      logSheet.appendRow([logId,logCreatedAt,week,managerId,managerName,department,phone,WA_MANAGER_TEMPLATE_NAME,"sending","PENDING","بدأ الاتصال بمزود Hatif؛ لم تصل نتيجة الإرسال بعد.",logSource,1]);
+      const logRow = logSheet.getLastRow();
+      SpreadsheetApp.flush();
+      Logger.log("Manager reminder started for manager ID " + managerId + ", log row " + logRow);
+
+      try {
+        const response = UrlFetchApp.fetch("https://api.voxa.sa/v1/whatsapp/service-account/sendTemplate", {
+          method:"post", contentType:"application/json",
+          headers:{Authorization:"Bearer "+token},
+          payload:JSON.stringify({ChannelId:PropertiesService.getScriptProperties().getProperty("HATIF_CHANNEL_ID"),TemplateName:WA_MANAGER_TEMPLATE_NAME,Language:WA_TEMPLATE_LANGUAGE,ToNumber:phone,Parameters:[{Type:"Body",Values:values.map(v=>({Type:"text",Text:String(v || "")}))}]}),
+          muteHttpExceptions:true
+        });
+        const code = response.getResponseCode(), body = response.getContentText();
+        const ok = code >= 200 && code < 300;
+        if (ok) accepted++; else failed++;
+        logSheet.getRange(logRow, 9, 1, 3).setValues([[ok?"accepted":"failed",code,String(body).slice(0,1000)]]);
+        SpreadsheetApp.flush();
+        Logger.log("Manager reminder completed for manager ID " + managerId + ": HTTP " + code);
+      } catch (sendError) {
+        failed++;
+        const errorText = String(sendError && sendError.message ? sendError.message : sendError);
+        logSheet.getRange(logRow, 9, 1, 3).setValues([["failed","FETCH_ERROR",errorText.slice(0,1000)]]);
+        SpreadsheetApp.flush();
+        Logger.log("Manager reminder failed for manager ID " + managerId + ": " + errorText);
+      }
     });
-    return {success:true,sent:accepted,failed,skipped,overdueCount:overdue.length,message:"تمت معالجة تذكير رؤساء قسم الإعلام. قبول المزود لا يؤكد التسليم."};
+    return {success:true,sent:accepted,failed,skipped,noOverdue,message:(manual?"تم تنفيذ الإرسال اليدوي لرؤساء الأقسام. ":"تمت معالجة التذكيرات المجدولة لرؤساء الأقسام. ")+"قبول المزود لا يؤكد التسليم."};
   } finally {
     lock.releaseLock();
   }
@@ -1406,4 +1472,119 @@ function runMediaManagerWhatsAppReminder() {
 
 function normalizeArabicDepartment_(value) {
   return String(value || "").replace(/[\u064B-\u065F\u0670]/g, "").replace(/[أإآ]/g,"ا").replace(/\s+/g," ").trim();
+}
+
+
+/* =====================================================
+   Employee accountability - Hatif template
+   Template: weekly_report_missing_explanation
+   Body parameters: {{1}} employee name, {{2}} department
+   Weekly schedule is opt-in and separate from reminders.
+===================================================== */
+const WA_ACCOUNTABILITY_TEMPLATE = "weekly_report_missing_explanation";
+const WA_ACCOUNTABILITY_SHEET = "WhatsAppAccountability";
+const WA_ACCOUNTABILITY_LOG_SHEET = "WhatsAppAccountabilityLogs";
+const WA_ACCOUNTABILITY_HANDLER = "runScheduledAccountability_";
+const WA_ACCOUNTABILITY_DAYS = {SUN:ScriptApp.WeekDay.SUNDAY,MON:ScriptApp.WeekDay.MONDAY,TUE:ScriptApp.WeekDay.TUESDAY,WED:ScriptApp.WeekDay.WEDNESDAY,THU:ScriptApp.WeekDay.THURSDAY,FRI:ScriptApp.WeekDay.FRIDAY,SAT:ScriptApp.WeekDay.SATURDAY};
+
+function ensureAccountabilitySheets_() {
+  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  let settings=ss.getSheetByName(WA_ACCOUNTABILITY_SHEET);
+  if(!settings){settings=ss.insertSheet(WA_ACCOUNTABILITY_SHEET);settings.appendRow(["key","value","updatedAt"]);}
+  let logs=ss.getSheetByName(WA_ACCOUNTABILITY_LOG_SHEET);
+  const headers=["id","createdAt","week","employeeId","employeeName","department","phone","templateName","status","providerStatus","providerResponse","source","scheduledDay","scheduledTime"];
+  if(!logs){logs=ss.insertSheet(WA_ACCOUNTABILITY_LOG_SHEET);logs.appendRow(headers);}
+  else if(logs.getLastRow()===0) logs.appendRow(headers);
+  const rows=settings.getLastRow()>1?settings.getRange(2,1,settings.getLastRow()-1,2).getDisplayValues():[];
+  const keys=new Set(rows.map(r=>r[0]));
+  [["enabled","false"],["day","FRI"],["time","10:00"],["templateName",WA_ACCOUNTABILITY_TEMPLATE],["timezone",W1_TIME_ZONE]].forEach(r=>{if(!keys.has(r[0]))settings.appendRow([r[0],r[1],new Date()]);});
+  return {settings,logs};
+}
+function readAccountabilitySettings_(){
+  const sh=ensureAccountabilitySheets_().settings, out={};
+  if(sh.getLastRow()>1)sh.getRange(2,1,sh.getLastRow()-1,2).getDisplayValues().forEach(r=>out[r[0]]=r[1]);
+  return out;
+}
+function writeAccountabilitySetting_(key,value){
+  const sh=ensureAccountabilitySheets_().settings;
+  const rows=sh.getLastRow()>1?sh.getRange(2,1,sh.getLastRow()-1,1).getDisplayValues():[];
+  const i=rows.findIndex(r=>r[0]===key);
+  if(i>=0)sh.getRange(i+2,2,1,2).setValues([[String(value),new Date()]]);else sh.appendRow([key,String(value),new Date()]);
+}
+function getAccountabilityCenter_(){
+  const sheets=ensureAccountabilitySheets_(), settings=readAccountabilitySettings_();
+  const pending=getPendingWhatsAppEmployees_();
+  const rows=sheets.logs.getLastRow()>1?sheets.logs.getRange(2,1,sheets.logs.getLastRow()-1,14).getValues():[];
+  return {success:true,settings,week:getCurrentWeekLabel_(),pendingEmployees:pending.map(e=>({id:e.id,name:e.name,department:e.department,phone:maskPhone_(e.phone),hasPhone:!!e.phone})),logs:rows.slice(-100).reverse().map(r=>({id:r[0],createdAt:r[1],week:r[2],employeeId:r[3],employeeName:r[4],department:r[5],phone:maskPhone_(r[6]),templateName:r[7],status:r[8],providerStatus:r[9],source:r[11],scheduledDay:r[12],scheduledTime:r[13]}))};
+}
+function saveAccountabilitySettings_(data){
+  const day=String(data.day||"").toUpperCase(), time=String(data.time||"");
+  if(!Object.prototype.hasOwnProperty.call(WA_ACCOUNTABILITY_DAYS,day))throw new Error("اختر يومًا صحيحًا للمساءلة");
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new Error("وقت الإرسال غير صحيح");
+  const enabled=data.enabled===true||String(data.enabled)==="true";
+  writeAccountabilitySetting_("day",day);writeAccountabilitySetting_("time",time);writeAccountabilitySetting_("templateName",WA_ACCOUNTABILITY_TEMPLATE);writeAccountabilitySetting_("timezone",W1_TIME_ZONE);writeAccountabilitySetting_("enabled",enabled?"true":"false");
+  const triggers=ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()===WA_ACCOUNTABILITY_HANDLER);
+  triggers.forEach(t=>ScriptApp.deleteTrigger(t));
+  if(enabled){const p=time.split(":");ScriptApp.newTrigger(WA_ACCOUNTABILITY_HANDLER).timeBased().onWeekDay(WA_ACCOUNTABILITY_DAYS[day]).atHour(Number(p[0])).nearMinute(Number(p[1])).inTimezone(W1_TIME_ZONE).create();}
+  return {success:true,enabled,day,time,message:enabled?"تم حفظ وجدولة مساءلة الموظفين أسبوعيًا.":"تم حفظ الإعدادات مع إبقاء الإرسال التلقائي متوقفًا."};
+}
+function runScheduledAccountability_(){
+  const s=readAccountabilitySettings_();if(String(s.enabled)!=="true")return {success:true,skipped:true,reason:"disabled"};
+  const ids=getPendingWhatsAppEmployees_().map(e=>e.id);
+  if(!ids.length)return {success:true,skipped:true,reason:"no_pending_employees",message:"لا يوجد موظفون مستحقون للمساءلة هذا الأسبوع."};
+  return sendAccountability_({source:"scheduled",employeeIds:ids});
+}
+function isAfterWeeklyUploadDeadline_(){
+  const now=new Date();
+  const localDate=Utilities.formatDate(now,W1_TIME_ZONE,"yyyy-MM-dd");
+  const parts=localDate.split("-").map(Number);
+  const weekday=Number(Utilities.formatDate(now,W1_TIME_ZONE,"u")); // Monday=1 ... Sunday=7
+  const settingsSheet=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTINGS_SHEET);
+  let endTime="22:00";
+  if(settingsSheet&&settingsSheet.getLastRow()>1){
+    const rows=settingsSheet.getRange(2,1,settingsSheet.getLastRow()-1,2).getDisplayValues();
+    const configured=rows.find(r=>String(r[0])==="endTime");
+    if(configured&&/^([01]\d|2[0-3]):[0-5]\d$/.test(String(configured[1])))endTime=String(configured[1]);
+  }
+  const daysSinceThursday=(weekday-4+7)%7;
+  const lastThursday=new Date(Date.UTC(parts[0],parts[1]-1,parts[2]-daysSinceThursday));
+  const y=lastThursday.getUTCFullYear(),m=String(lastThursday.getUTCMonth()+1).padStart(2,"0"),d=String(lastThursday.getUTCDate()).padStart(2,"0");
+  const deadlineKey=`${y}-${m}-${d} ${endTime}`;
+  const nowKey=Utilities.formatDate(now,W1_TIME_ZONE,"yyyy-MM-dd HH:mm");
+  return nowKey>=deadlineKey;
+}
+
+function sendAccountability_(data){
+  data=data||{};
+  if(!isAfterWeeklyUploadDeadline_())throw new Error("لا يمكن إرسال المساءلة قبل إغلاق رفع التقارير يوم الخميس الساعة 10:00 مساءً بتوقيت السعودية.");
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    const sheets=ensureAccountabilitySheets_(), pending=getPendingWhatsAppEmployees_(), week=getCurrentWeekLabel_();
+    const ids=Array.isArray(data.employeeIds)?data.employeeIds.map(String):[];
+    if(!ids.length)throw new Error("حدد موظفًا واحدًا على الأقل للإرسال");
+    const chosen=pending.filter(e=>ids.includes(String(e.id)));
+    if(!chosen.length)throw new Error("لا يوجد موظفون محددون تنطبق عليهم المساءلة؛ قد يكون التقرير رُفع بالفعل");
+    const logRows=sheets.logs.getLastRow()>1?sheets.logs.getRange(2,1,sheets.logs.getLastRow()-1,14).getValues():[];
+    const already=new Set(logRows.filter(r=>String(r[2])===week&&String(r[7])===WA_ACCOUNTABILITY_TEMPLATE&&["accepted","sending"].includes(String(r[8]))).map(r=>String(r[3])));
+    const targets=chosen.filter(e=>e.phone&&!already.has(String(e.id)));
+    const noPhone=chosen.filter(e=>!e.phone).length, duplicates=chosen.length-targets.length-noPhone;
+    if(!targets.length)return {success:true,sent:0,failed:0,skipped:chosen.length,message:"لم تُرسل رسائل: تحقق من أرقام الجوال أو سبق إرسال مساءلة لهذا الأسبوع."};
+    const token=getW1HatifAccessToken_(), channelId=PropertiesService.getScriptProperties().getProperty("HATIF_CHANNEL_ID");
+    if(!channelId)throw new Error("HATIF_CHANNEL_ID غير مضبوط");
+    const settings=readAccountabilitySettings_();let sent=0,failed=0;
+    targets.forEach(emp=>{
+      const id=Utilities.getUuid(), now=new Date();
+      sheets.logs.appendRow([id,now,week,emp.id,emp.name,emp.department,emp.phone,WA_ACCOUNTABILITY_TEMPLATE,"sending","PENDING","بدأ الاتصال بمزود Hatif",data.source||"manual",settings.day||"",settings.time||""]);
+      const row=sheets.logs.getLastRow();SpreadsheetApp.flush();
+      try{
+        const payload={ChannelId:channelId,TemplateName:WA_ACCOUNTABILITY_TEMPLATE,Language:WA_TEMPLATE_LANGUAGE,ToNumber:emp.phone,Parameters:[{Type:"Body",Values:[{Type:"text",Text:String(emp.name||"موظف")},{Type:"text",Text:String(emp.department||"القسم")}]}]};
+        const response=UrlFetchApp.fetch("https://api.voxa.sa/v1/whatsapp/service-account/sendTemplate",{method:"post",contentType:"application/json",headers:{Authorization:"Bearer "+token},payload:JSON.stringify(payload),muteHttpExceptions:true});
+        const code=response.getResponseCode(),body=response.getContentText(),ok=code>=200&&code<300;
+        if(ok)sent++;else failed++;
+        sheets.logs.getRange(row,9,1,3).setValues([[ok?"accepted":"failed",code,String(body).slice(0,1000)]]);
+      }catch(err){failed++;sheets.logs.getRange(row,9,1,3).setValues([["failed","FETCH_ERROR",String(err.message||err).slice(0,1000)]]);}
+    });
+    SpreadsheetApp.flush();
+    return {success:true,sent,failed,skipped:duplicates+noPhone,noPhone,duplicates,attempted:targets.length,message:"تمت معالجة رسائل المساءلة. قبول المزود لا يؤكد التسليم النهائي."};
+  }finally{lock.releaseLock();}
 }
