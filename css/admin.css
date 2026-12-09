@@ -1250,3 +1250,18 @@ body.dark .new-stat,body.dark .new-panel,body.dark .new-latest-row,body.dark .ne
 body.dark .new-top-card.rank-1{background:rgba(245,158,11,.1)}body.dark .new-top-card.rank-3{background:rgba(249,115,22,.1)}
 @media(max-width:1050px){.new-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.new-main-grid{grid-template-columns:1fr}.new-bottom-grid{grid-template-columns:1fr}}
 @media(max-width:650px){.new-dashboard-intro{align-items:flex-start;flex-direction:column}.new-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.new-stat{padding:12px;gap:9px}.new-stat-icon{width:38px;height:38px;flex-basis:38px;font-size:16px}.new-stat strong{font-size:22px}.new-stat small{font-size:10px}.new-dept-row{grid-template-columns:95px minmax(0,1fr) 38px;gap:8px}.new-dept-label strong{font-size:11px}.new-dept-track small{font-size:9px}.new-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.new-panel{padding:14px}.new-donut-wrap{gap:10px}.new-donut{width:120px;height:120px;flex-basis:120px}.new-donut:before{inset:11px}.new-top-list{gap:6px}.new-top-card{padding:10px 5px}.new-top-card strong{font-size:10px}.new-dashboard-footer{align-items:flex-start;flex-direction:column}}
+
+
+/* ===== Main navigation: keep all six actions on one desktop row ===== */
+.menu{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:stretch}
+.menu-card{min-width:0;min-height:112px;padding:16px 8px;gap:10px;border-radius:18px}
+.menu-card i{font-size:30px}
+.menu-card span{font-size:14px;line-height:1.5;text-align:center}
+.menu-card small{font-size:10px;line-height:1.3}
+@media(max-width:1100px){.menu{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){
+ .menu{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .menu-card{min-height:94px;padding:12px 7px}
+ .menu-card i{font-size:25px}
+ .menu-card span{font-size:12px}
+}
