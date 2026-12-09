@@ -96,7 +96,7 @@
   const enabled=document.getElementById("waEnabled").checked;
   if(enabled&&!await modal({title:"تأكيد تفعيل الجدولة",message:"سيتم إرسال رسائل واتساب تلقائيًا كل يوم خميس في المواعيد الثلاثة المحددة للموظفين المتأخرين عن رفع التقرير. هل توافق على التفعيل؟",icon:"fa-calendar-check",confirmText:"تأكيد التفعيل"}))return;
   const b=document.getElementById("waSave");b.disabled=true;
-  try{const r=await api("saveWhatsAppSettings",{enabled,templateName:document.getElementById("waTemplate").value,time1:document.getElementById("waT1").value,time2:document.getElementById("waT2").value,time3:document.getElementById("waT3").value});if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){await modal({title:"تعذر إتمام العملية",message:e.message,icon:"fa-circle-exclamation",confirmText:"حسنًا",hideCancel:true});}finally{b.disabled=false;}
+  try{const r=await api("saveWhatsAppSettings",{enabled,day:"THU",templateName:document.getElementById("waTemplate").value,time1:document.getElementById("waT1").value,time2:document.getElementById("waT2").value,time3:document.getElementById("waT3").value});if(!r.success)throw Error(r.message);msg(r.message);await load();}catch(e){await modal({title:"تعذر إتمام العملية",message:e.message,icon:"fa-circle-exclamation",confirmText:"حسنًا",hideCancel:true});}finally{b.disabled=false;}
  }
 
 
