@@ -1160,7 +1160,7 @@ function syncWhatsAppTriggers_(enabled, times) {
 }
 function runScheduledWhatsAppReminders() {
   const settings=readWhatsAppSettings_();
-  if (String(settings.enabled)!=="true") return {success:true,skipped:true,reason:"disabled"};
+  if (String(settings.enabled||"").trim().toLowerCase()!=="true") return {success:true,skipped:true,reason:"disabled"};
   const configuredDay = String(settings.day || "THU").toUpperCase();
   const weekday = Utilities.formatDate(new Date(), W1_TIME_ZONE, "u"); // Monday=1 ... Thursday=4
   if (configuredDay !== "THU" || weekday !== "4") return {success:true,skipped:true,reason:"not_thursday"};
