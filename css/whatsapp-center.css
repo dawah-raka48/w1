@@ -122,3 +122,65 @@ body.dark .wa-dialog{background:var(--surface);border-color:var(--border)}
 .wa-tab-panel[data-wa-panel="history"] .wa-logs{margin-bottom:0}
 .wa-tab-panel[data-wa-panel="accountability"] .wa-accountability{margin-bottom:0}
 @media(max-width:650px){.wa-tabs{grid-template-columns:1fr}.wa-tab{padding:10px 12px}.wa-tab>i{width:34px;height:34px}}
+
+/* Approved Al-Rakah WhatsApp center visual system */
+.wa-center{--wa-teal:#075d62;--wa-deep:#073d49;--wa-gold:#c99a35;--wa-green:#0b9b62}
+.wa-heading{padding:8px 2px 18px;border-bottom:1px solid rgba(7,93,98,.12)}
+.wa-heading>div{position:relative;padding-right:64px}
+.wa-heading>div:before{content:"";position:absolute;right:0;top:3px;width:48px;height:48px;background:url("../assets/logo.png") center/contain no-repeat}
+.wa-heading h1{color:var(--wa-deep);font-size:26px;letter-spacing:-.3px}
+.wa-heading h1 i{color:#16a765}
+.wa-heading p{font-size:12px;margin-top:5px}
+.wa-connection.is-online{border-color:#b9e5ce;background:#f0fbf5;color:#087c4b}
+.wa-connection.is-online i{background:#16a765;box-shadow:0 0 0 4px rgba(22,167,101,.1)}
+.wa-notice{padding:11px 15px;border-radius:13px}
+.wa-stats{gap:13px;margin:16px 0 18px}
+.wa-stat{padding:14px 16px;border-radius:15px;min-height:92px}
+.wa-stat strong{font-size:25px;color:var(--wa-deep)}
+.wa-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px;margin:0 0 15px;border:1px solid #d6e3e8;border-radius:15px;background:#f5f9fb}
+.wa-tab{grid-template-columns:42px 1fr;grid-template-rows:auto auto;min-height:66px;padding:10px 14px;border-radius:11px}
+.wa-tab>i{width:38px;height:38px;background:#e5f2f2;color:var(--wa-teal)}
+.wa-tab>span{font-size:14px;color:var(--wa-deep)}
+.wa-tab>small{font-size:10px}
+.wa-tab.active{background:linear-gradient(115deg,var(--wa-deep),var(--wa-teal));border-color:var(--wa-gold);box-shadow:0 3px 9px rgba(7,61,73,.12)}
+.wa-tab.active>i{background:rgba(255,255,255,.15);color:#fff}
+.wa-tab.active>span,.wa-tab.active>small{color:#fff}
+.wa-tab-panel{display:none}
+.wa-tab-panel.active{display:block}
+.wa-tab-panel>.wa-panel{margin-bottom:14px}
+.wa-panel{border-radius:16px;padding:18px;border-color:#dce6eb;box-shadow:0 4px 15px rgba(18,52,70,.055)}
+.wa-panel-head{padding-bottom:11px;border-bottom:1px solid #e8eef1;margin-bottom:13px}
+.wa-panel-head h2{font-size:17px;color:var(--wa-deep)}
+.wa-panel-head>i{background:#eff7f6;color:var(--wa-teal)}
+.wa-layout{grid-template-columns:minmax(0,1.35fr) minmax(260px,.8fr);gap:13px;margin-bottom:14px}
+.wa-reminder-row{padding:14px 0}
+.wa-reminder-info strong{font-size:12px;color:var(--wa-deep)}
+.wa-reminder-info small{direction:ltr;text-align:right}
+.wa-send-panel{justify-content:flex-start}
+.wa-send-panel .wa-btn-send{margin-top:auto}
+.wa-accountability-settings{grid-template-columns:1fr 1fr;gap:13px;margin:16px 0}
+.wa-accountability-settings>label:not(.wa-enable-row){font-size:12px;color:var(--wa-deep)}
+.wa-accountability-settings select,.wa-accountability-settings input[type=time]{height:44px;border-color:#d6e2e8;background:#f7fafb;border-radius:10px}
+.wa-accountability-settings .wa-enable-row{grid-column:1/-1}
+.wa-accountability-settings>button{grid-column:1/-1;justify-self:start;min-width:190px}
+.wa-enable-row{background:#f6fafb;border-color:#dce8ed}
+.wa-enable-row b{color:var(--wa-deep)}
+.wa-accountability-list-head{padding-top:14px;border-top:1px solid #e8eef1}
+.wa-accountability-list-head strong{color:var(--wa-deep)}
+.wa-acc-search{width:100%;height:42px;margin:0 0 10px;padding:0 13px;border:1px solid #d6e2e8;border-radius:10px;background:#f8fafb;color:var(--text);font:inherit;font-size:12px}
+.wa-acc-employees{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:280px;padding:2px;overflow-y:auto}
+.wa-acc-employee{background:#f7fafb;border-color:#e1e9ed;border-radius:10px;min-height:60px}
+.wa-acc-employee:has(input:checked){background:#e8f7ee;border-color:#9edbb9}
+.wa-acc-employee[hidden]{display:none}
+.wa-acc-employee b{color:var(--wa-deep)}
+.wa-accountability-footer{padding-top:15px}
+.wa-accountability-footer .wa-btn-send{min-height:44px;background:linear-gradient(90deg,#078d58,#10a969);box-shadow:0 3px 8px rgba(10,145,88,.13)}
+.wa-accountability-history{margin-top:14px}
+.wa-accountability-history .wa-panel-head{margin-bottom:10px}
+.wa-accountability-history .wa-table th{background:#e8f3f1;color:var(--wa-deep)}
+.wa-logs .wa-table th{background:#e8f3f1;color:var(--wa-deep)}
+.wa-btn-send{background:linear-gradient(90deg,#078d58,#10a969)}
+.wa-status.accepted{background:#e3f6e9;color:#087c4b}
+.wa-status.failed{background:#fff0ef;color:#b92d27}
+@media(max-width:760px){.wa-layout{grid-template-columns:1fr}.wa-acc-employees{grid-template-columns:1fr}}
+@media(max-width:560px){.wa-heading>div{padding-right:53px}.wa-heading>div:before{width:42px;height:42px}.wa-tabs{grid-template-columns:1fr 1fr}.wa-tab{grid-template-columns:32px 1fr;padding:9px 7px}.wa-tab>i{width:30px;height:30px}.wa-tab>small{font-size:9px}.wa-accountability-settings{grid-template-columns:1fr}.wa-accountability-settings .wa-enable-row,.wa-accountability-settings>button{grid-column:1}.wa-acc-employees{grid-template-columns:1fr}}
