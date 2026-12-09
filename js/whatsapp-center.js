@@ -103,10 +103,10 @@
    document.getElementById("waAccCount").textContent=(r.pendingEmployees||[]).length;
    if(!r.pendingEmployees?.length){root.className="wa-empty";root.textContent="لا يوجد موظفون مستحقون للمساءلة حاليًا.";return;}
    root.className="wa-acc-employees";root.innerHTML=r.pendingEmployees.map(e=>`<label class="wa-acc-employee"><input type="checkbox" class="waAccEmp" value="${esc(e.id)}" ${e.hasPhone?"":"disabled"}><span><b>${esc(e.name)}</b><small>${esc(e.department)} · ${e.hasPhone?esc(e.phone):"لا يوجد رقم واتساب صالح"}</small></span>${e.hasPhone?"":'<em>غير متاح</em>'}</label>`).join("");
-   document.querySelectorAll(".waAccEmp").forEach(x=>x.addEventListener("change",updateAccHint));updateAccHint();
+   document.querySelectorAll(".waAccEmp").forEach(x=>x.addEventListener("change",updateAccHint));updateAccHint();renderAccountabilityLogs(r.logs||[]);
   }catch(e){root.className="wa-empty";root.textContent=e.message;}
  }
- function selectedAccountabilityIds(){return [...document.querySelectorAll(".waAccEmp:checked")].map(x=>x.value);}
+ function renderAccountabilityLogs(rows){\n  const root=document.getElementById("waAccLogs");if(!root)return;\n  if(!rows.length){root.className="wa-empty";root.textContent="لا توجد مساءلات مسجلة حتى الآن.";return;}\n  root.className="wa-table-wrap";root.innerHTML=`<table class="wa-table"><thead><tr><th>الموظف</th><th>القسم</th><th>التاريخ</th><th>الحالة</th><th>المصدر</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.employeeName)}</td><td>${esc(x.department)}</td><td>${esc(date(x.createdAt))}</td><td><span class="wa-status ${x.status==="accepted"?"accepted":"failed"}">${status(x.status)}</span></td><td>${x.source==="scheduled"?"مجدول":"يدوي"}</td></tr>`).join("")}</tbody></table>`;\n }\n function selectedAccountabilityIds(){return [...document.querySelectorAll(".waAccEmp:checked")].map(x=>x.value);}
  function updateAccHint(){const n=selectedAccountabilityIds().length;const el=document.getElementById("waAccHint");if(el)el.textContent=n?"تم تحديد "+n+" موظفًا للمساءلة.":"حدد الموظفين المراد مساءلتهم.";}
  function toggleAllAccountability(){const boxes=[...document.querySelectorAll(".waAccEmp:not(:disabled)")];const all=boxes.length&&boxes.every(x=>x.checked);boxes.forEach(x=>x.checked=!all);updateAccHint();}
  async function saveAccountability(){
