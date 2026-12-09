@@ -79,3 +79,29 @@ body.dark .wa-dialog{background:var(--surface);border-color:var(--border)}
 .wa-manager-actions{display:flex;flex-direction:column;gap:8px;min-width:150px}
 .wa-manager-actions .wa-btn{width:100%}
 @media(max-width:600px){.wa-manager-actions{width:100%}}
+
+
+/* Weekly employee accountability */
+.wa-accountability{margin:0 0 15px;border-right:4px solid var(--primary)}
+.wa-accountability-settings{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;margin:15px 0}
+.wa-accountability-settings>label:not(.wa-enable-row){display:grid;gap:6px;font-size:11px;color:var(--text-light);font-weight:800}
+.wa-accountability-settings select,.wa-accountability-settings input[type=time]{width:100%;min-height:42px;padding:8px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);font:inherit}
+.wa-accountability-settings .wa-enable-row{grid-column:1/-1;margin:0}
+.wa-accountability-settings>button{min-height:42px}
+.wa-accountability-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 10px}
+.wa-accountability-list-head strong{font-size:13px}
+.wa-accountability-list-head strong span{display:inline-grid;place-items:center;min-width:24px;height:24px;margin-right:5px;border-radius:20px;background:var(--surface-2);color:var(--primary)}
+.wa-accountability-list-head>div{display:flex;gap:7px}
+.wa-accountability-list-head .wa-btn{padding:8px 11px}
+.wa-acc-employees{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:300px;overflow:auto;padding:2px}
+.wa-acc-employee{display:flex;align-items:center;gap:10px;min-width:0;padding:11px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);cursor:pointer}
+.wa-acc-employee input{width:17px;height:17px;flex:0 0 17px;accent-color:var(--primary)}
+.wa-acc-employee span{display:grid;gap:4px;min-width:0;flex:1}
+.wa-acc-employee b{font-size:12px;overflow-wrap:anywhere}
+.wa-acc-employee small{font-size:10px;color:var(--text-light);overflow-wrap:anywhere}
+.wa-acc-employee em{font-size:9px;color:#c83232;font-style:normal}
+.wa-acc-employee:has(input:disabled){opacity:.65;cursor:not-allowed}
+.wa-accountability-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:15px;padding-top:14px;border-top:1px solid var(--border)}
+.wa-accountability-footer span{font-size:11px;color:var(--text-light)}
+.wa-accountability-footer button{min-width:210px}
+@media(max-width:650px){.wa-accountability-settings{grid-template-columns:1fr}.wa-acc-employees{grid-template-columns:1fr}.wa-accountability-list-head{align-items:flex-start;flex-direction:column}.wa-accountability-footer{align-items:stretch;flex-direction:column}.wa-accountability-footer button{width:100%}}
