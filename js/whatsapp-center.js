@@ -14,8 +14,17 @@
     <article class="wa-stat"><span class="wa-stat-icon red"><i class="fa-solid fa-circle-exclamation"></i></span><div><small>رسائل فشلت اليوم</small><strong id="waFailed">—</strong><em>قابلة لإعادة المحاولة</em></div></article>
     <article class="wa-stat"><span class="wa-stat-icon blue"><i class="fa-regular fa-clock"></i></span><div><small>حالة الجدولة</small><strong id="waState">متوقفة</strong><em>Asia/Riyadh</em></div></article>
    </div>
+
+   <nav class="wa-tabs" aria-label="أقسام مركز واتساب">
+    <button type="button" class="wa-tab active" data-wa-tab="reminders"><i class="fa-regular fa-bell"></i><span>التذكيرات</span><small>تذكير الموظفين ورؤساء الأقسام</small></button>
+    <button type="button" class="wa-tab" data-wa-tab="accountability"><i class="fa-solid fa-clipboard-question"></i><span>مساءلة الموظفين</span><small>طلب توضيح عدم رفع التقرير</small></button>
+    <button type="button" class="wa-tab" data-wa-tab="history"><i class="fa-solid fa-clock-rotate-left"></i><span>سجل الإرسال</span><small>متابعة نتائج الرسائل</small></button>
+   </nav>
+   <div class="wa-tab-panel active" data-wa-panel="reminders">
    <section class="wa-panel wa-manager-control"><div class="wa-panel-head"><div><span>تذكير رؤساء الأقسام</span><h2>تذكير رؤساء الأقسام</h2></div><i class="fa-solid fa-user-tie"></i></div><div class="wa-manager-control-body"><div><strong>موعد الإرسال: الخميس، 7:00 مساءً</strong><p>القالب: weekly_report01 — يتضمن عدد وأسماء الموظفين المتأخرين (حتى 6 أسماء). التجربة الحالية لكل قسم فقط.</p><small id="waManagerState">جارٍ قراءة الحالة...</small></div><div class="wa-manager-actions"><button id="waManagerSend" class="wa-btn wa-btn-send" type="button">إرسال تذكير الآن</button><button id="waManagerToggle" class="wa-btn wa-btn-muted" type="button" disabled>تحميل الحالة...</button></div></div></section>
 
+   </div>
+   <div class="wa-tab-panel" data-wa-panel="accountability">
    <section class="wa-panel wa-accountability"><div class="wa-panel-head"><div><span>مساءلة الموظفين</span><h2>إرسال طلب توضيح عدم رفع التقرير</h2></div><i class="fa-solid fa-clipboard-question"></i></div>
     <p class="wa-muted">القالب: weekly_report_missing_explanation — يرسل اسم الموظف والقسم. لا يظهر في القائمة إلا من لم يرفع التقرير ولديه رقم واتساب صالح.</p>
     <div class="wa-accountability-settings"><label>يوم الإرسال الأسبوعي<select id="waAccDay"><option value="SUN">الأحد</option><option value="MON">الإثنين</option><option value="TUE">الثلاثاء</option><option value="WED">الأربعاء</option><option value="THU">الخميس</option><option value="FRI">الجمعة</option><option value="SAT">السبت</option></select></label><label>وقت الإرسال<input id="waAccTime" type="time" value="10:00"></label><label class="wa-enable-row"><input type="checkbox" id="waAccEnabled"><span><b>تفعيل المساءلة الأسبوعية</b><small>إرسال تلقائي في اليوم والوقت المحددين.</small></span></label><button id="waAccSave" class="wa-btn wa-btn-muted">حفظ إعدادات المساءلة</button></div>
@@ -23,7 +32,9 @@
     <div id="waAccEmployees" class="wa-acc-employees"><div class="wa-empty">جارٍ تحميل الموظفين...</div></div>
     <div class="wa-accountability-footer"><span id="waAccHint">حدد الموظفين المراد مساءلتهم.</span><button id="waAccSend" class="wa-btn wa-btn-send"><i class="fa-brands fa-whatsapp"></i> إرسال المساءلة للمحدد</button></div>
    </section>
-   <div class="wa-layout"><section class="wa-panel wa-schedule"><div class="wa-panel-head"><div><span>جدولة التذكيرات</span><h2>مواعيد الإرسال</h2></div><i class="fa-regular fa-calendar-check"></i></div>
+   </div>
+   <div class="wa-tab-panel" data-wa-panel="history">
+   <section class="wa-panel wa-logs"><div class="wa-panel-head"><div><span>جدولة التذكيرات</span><h2>مواعيد الإرسال</h2></div><i class="fa-regular fa-calendar-check"></i></div>
     <p class="wa-muted">يُستهدف الموظفون النشطون الذين لم يرفعوا تقرير الأسبوع الحالي فقط.</p>
     <div class="wa-reminder-row"><div class="wa-reminder-number">01</div><div class="wa-reminder-info"><strong>التذكير الأول — رسالة أولى</strong><small>القالب: weekly_report_reminder202612</small></div><label class="wa-time-field">الوقت<input id="waT1" type="time" value="10:00"></label></div>
     <div class="wa-reminder-row"><div class="wa-reminder-number">02</div><div class="wa-reminder-info"><strong>التذكير الثاني — عاجل</strong><small>القالب: weekly_report_reminder2026121</small></div><label class="wa-time-field">الوقت<input id="waT2" type="time" value="16:00"></label></div>
@@ -32,7 +43,9 @@
     <div class="wa-panel-foot"><span><i class="fa-solid fa-clock"></i> توقيت السعودية</span><button id="waSave" class="wa-btn wa-btn-muted">حفظ الجدولة</button></div>
    </section><section class="wa-panel wa-send-panel"><div class="wa-panel-head"><div><span>إجراء يدوي</span><h2>إرسال التنبيهات</h2></div><i class="fa-solid fa-paper-plane"></i></div><div class="wa-send-illustration"><i class="fa-brands fa-whatsapp"></i></div><h3>تذكير الموظفين المتأخرين</h3><label class="wa-template-field">قالب الرسالة<select id="waTemplate"><option value="weekly_report_reminder202612">التذكير الأول — رسالة أولى</option><option value="weekly_report_reminder2026121">التذكير الثاني — تذكير عاجل</option></select></label><p>يعيد الخادم فحص التقرير ورقم الجوال لحظة الإرسال، ويستبعد من رفع تقريره.</p><button id="waSend" class="wa-btn wa-btn-send"><i class="fa-solid fa-paper-plane"></i> إرسال الآن</button><button id="waRetry" class="wa-btn wa-btn-muted">إعادة محاولة الفاشل</button><small class="wa-disabled-note">القوالب المتاحة: weekly_report_reminder202612 و weekly_report_reminder2026121</small></section></div>
    <section class="wa-panel wa-logs"><div class="wa-panel-head"><div><span>سجل العمليات</span><h2>سجل إرسال التنبيهات</h2></div><i class="fa-solid fa-list-check"></i></div><div class="wa-log-filters"><input id="waSearch" type="search" placeholder="بحث باسم الموظف أو القسم"><select id="waFilter"><option value="">كل الحالات</option><option value="accepted">قبول من المزود</option><option value="failed">فشل</option></select><button id="waRefresh" class="wa-btn wa-btn-muted">تحديث السجل</button></div><div id="waLogRows" class="wa-empty">جارٍ تحميل السجل...</div></section>
+   </div>
   </section>`;
+  document.querySelectorAll("[data-wa-tab]").forEach(btn=>btn.addEventListener("click",()=>switchTab(btn.dataset.waTab)));
   document.getElementById("waSave").onclick=save;
   document.getElementById("waManagerToggle").onclick=toggleManagerReminder;
   document.getElementById("waManagerSend").onclick=sendManagerReminderNow;
@@ -47,6 +60,11 @@
   load();
  }
 
+
+ function switchTab(name){
+  document.querySelectorAll(".wa-tab").forEach(x=>x.classList.toggle("active",x.dataset.waTab===name));
+  document.querySelectorAll(".wa-tab-panel").forEach(x=>x.classList.toggle("active",x.dataset.waPanel===name));
+ }
  function modal({title="تأكيد العملية",message="",icon="fa-calendar-check",confirmText="تأكيد",cancelText="إلغاء",hideCancel=false}){
   return new Promise(resolve=>{
    const old=document.getElementById("waDialog");if(old)old.remove();
