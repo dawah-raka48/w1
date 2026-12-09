@@ -184,3 +184,10 @@ body.dark .wa-dialog{background:var(--surface);border-color:var(--border)}
 .wa-status.failed{background:#fff0ef;color:#b92d27}
 @media(max-width:760px){.wa-layout{grid-template-columns:1fr}.wa-acc-employees{grid-template-columns:1fr}}
 @media(max-width:560px){.wa-heading>div{padding-right:53px}.wa-heading>div:before{width:42px;height:42px}.wa-tabs{grid-template-columns:1fr 1fr}.wa-tab{grid-template-columns:32px 1fr;padding:9px 7px}.wa-tab>i{width:30px;height:30px}.wa-tab>small{font-size:9px}.wa-accountability-settings{grid-template-columns:1fr}.wa-accountability-settings .wa-enable-row,.wa-accountability-settings>button{grid-column:1}.wa-acc-employees{grid-template-columns:1fr}}
+
+.wa-weekday-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 14px;padding:12px 15px;border:1px solid #d8e8df;border-right:4px solid #0b9b62;border-radius:12px;background:linear-gradient(90deg,#f3faf6,#f8fbfa);color:#075d62;font-size:13px}
+.wa-weekday-banner>i{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#e2f4e9;color:#078b58}
+.wa-weekday-banner strong{color:#078b58;font-weight:800}
+.wa-weekday-banner small{margin-right:auto;color:#758b8d;font-size:10px}
+.wa-time-field{font-size:11px}
+@media(max-width:560px){.wa-weekday-banner{align-items:flex-start}.wa-weekday-banner small{width:100%;margin-right:42px}}
