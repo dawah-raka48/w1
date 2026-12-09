@@ -105,3 +105,5 @@ body.dark .wa-dialog{background:var(--surface);border-color:var(--border)}
 .wa-accountability-footer span{font-size:11px;color:var(--text-light)}
 .wa-accountability-footer button{min-width:210px}
 @media(max-width:650px){.wa-accountability-settings{grid-template-columns:1fr}.wa-acc-employees{grid-template-columns:1fr}.wa-accountability-list-head{align-items:flex-start;flex-direction:column}.wa-accountability-footer{align-items:stretch;flex-direction:column}.wa-accountability-footer button{width:100%}}
+
+.wa-accountability-history{margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}.wa-accountability-history>strong{display:block;margin-bottom:10px;font-size:12px}
