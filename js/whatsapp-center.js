@@ -81,7 +81,7 @@
    document.getElementById("waPending").textContent=r.pendingCount??0;document.getElementById("waWeek").textContent=r.week||"الأسبوع الحالي";
    document.getElementById("waAccepted").textContent=r.acceptedToday??0;document.getElementById("waFailed").textContent=r.failedToday??0;
    const s=r.settings||{};document.getElementById("waTemplate").value=s.templateName||"weekly_report_reminder202612";[1,2,3].forEach(n=>document.getElementById("waT"+n).value=s["time"+n]||["10:00","16:00","19:00"][n-1]);
-   document.getElementById("waEnabled").checked=String(s.enabled)==="true";document.getElementById("waState").textContent=String(s.enabled)==="true"?"مفعّلة":"متوقفة";
+   const waIsEnabled=String(s.enabled||"").trim().toLowerCase()==="true";document.getElementById("waEnabled").checked=waIsEnabled;document.getElementById("waState").textContent=waIsEnabled?"مفعّلة":"متوقفة";
    const managerOn=!!r.managerReminderEnabled;const managerButton=document.getElementById("waManagerToggle");managerButton.disabled=false;managerButton.dataset.enabled=String(managerOn);managerButton.textContent=managerOn?"إيقاف التذكير":"تشغيل التذكير";managerButton.classList.toggle("wa-manager-on",managerOn);
    document.getElementById("waManagerState").textContent=managerOn?"التذكير مفعّل — سيتم الإرسال يوم الخميس الساعة 7 مساءً":"التذكير متوقف — لن يتم إرسال رسائل لرؤساء الأقسام";render(r.logs||[]);loadAccountability();
   }catch(e){document.getElementById("waConnection").textContent="تعذر الاتصال";document.getElementById("waLogRows").textContent=e.message;}
