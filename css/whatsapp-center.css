@@ -191,3 +191,15 @@ body.dark .wa-dialog{background:var(--surface);border-color:var(--border)}
 .wa-weekday-banner small{margin-right:auto;color:#758b8d;font-size:10px}
 .wa-time-field{font-size:11px}
 @media(max-width:560px){.wa-weekday-banner{align-items:flex-start}.wa-weekday-banner small{width:100%;margin-right:42px}}
+
+/* Secure Hatif connection settings */
+.wa-hatif-settings{margin-bottom:15px;border-right:4px solid #0b9b62}
+.wa-hatif-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.wa-hatif-grid label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:750;color:var(--wa-deep,#073d49)}
+.wa-hatif-grid input{height:43px;width:100%;min-width:0;padding:0 12px;border:1px solid #d6e2e8;border-radius:10px;background:#f8fafb;color:#18343d;font:inherit;font-size:12px;direction:ltr;text-align:left}
+.wa-hatif-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #e8eef1}
+.wa-hatif-actions>div{display:flex;gap:8px;flex-wrap:wrap}
+.wa-hatif-status{font-size:12px;color:#a36b12}
+.wa-hatif-status.is-ready{color:#078b58;font-weight:800}
+.wa-hatif-note{display:block;margin-top:10px;color:#74858c;font-size:10px;line-height:1.7}
+@media(max-width:760px){.wa-hatif-grid{grid-template-columns:1fr}.wa-hatif-actions{align-items:stretch}.wa-hatif-actions>div{width:100%}.wa-hatif-actions button{flex:1}}
