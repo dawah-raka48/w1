@@ -88,6 +88,15 @@ function handleRequest(e) {
       case "getWhatsAppCenter":
         requireRole_(session, ["admin"]);
         return json(getWhatsAppCenter_());
+      case "getHatifConnectionStatus":
+        requireRole_(session, ["admin"]);
+        return json(getHatifConnectionStatus_());
+      case "saveHatifConnection":
+        requireRole_(session, ["admin"]);
+        return json(saveHatifConnection_(data));
+      case "testHatifConnection":
+        requireRole_(session, ["admin"]);
+        return json(testHatifConnection_());
       case "setManagerReminderEnabled":
         requireRole_(session, ["admin"]);
         return json(setManagerReminderEnabled_(data.enabled));
@@ -1587,4 +1596,40 @@ function sendAccountability_(data){
     SpreadsheetApp.flush();
     return {success:true,sent,failed,skipped:duplicates+noPhone,noPhone,duplicates,attempted:targets.length,message:"تمت معالجة رسائل المساءلة. قبول المزود لا يؤكد التسليم النهائي."};
   }finally{lock.releaseLock();}
+}
+
+/* Hatif/Voxa connection settings — admin-only, secrets never returned to browser. */
+function getHatifConnectionStatus_() {
+  const p = PropertiesService.getScriptProperties();
+  const id = p.getProperty("HATIF_CLIENT_ID") || "";
+  const secret = p.getProperty("HATIF_CLIENT_SECRET") || "";
+  const channel = p.getProperty("HATIF_CHANNEL_ID") || "";
+  return {
+    success: true,
+    configured: !!(id && secret && channel),
+    clientId: id ? (id.length > 8 ? id.slice(0,4) + "••••" + id.slice(-4) : "••••") : "",
+    hasClientSecret: !!secret,
+    channelId: channel ? (channel.length > 8 ? channel.slice(0,4) + "••••" + channel.slice(-4) : "••••") : ""
+  };
+}
+function saveHatifConnection_(data) {
+  const id = String(data.clientId || "").trim();
+  const secret = String(data.clientSecret || "").trim();
+  const channel = String(data.channelId || "").trim();
+  const p = PropertiesService.getScriptProperties();
+  const nextId = id || p.getProperty("HATIF_CLIENT_ID") || "";
+  const nextSecret = secret || p.getProperty("HATIF_CLIENT_SECRET") || "";
+  const nextChannel = channel || p.getProperty("HATIF_CHANNEL_ID") || "";
+  if (!nextId || !nextSecret || !nextChannel) throw new Error("أكمل Client ID وClient Secret وChannel ID قبل الحفظ.");
+  if (id) p.setProperty("HATIF_CLIENT_ID", id);
+  if (secret) p.setProperty("HATIF_CLIENT_SECRET", secret);
+  if (channel) p.setProperty("HATIF_CHANNEL_ID", channel);
+  return {success:true,message:"تم حفظ بيانات ربط هاتف بأمان في خصائص المشروع."};
+}
+function testHatifConnection_() {
+  const p = PropertiesService.getScriptProperties();
+  if (!p.getProperty("HATIF_CHANNEL_ID")) throw new Error("Channel ID غير محفوظ.");
+  const token = getW1HatifAccessToken_();
+  if (!token) throw new Error("لم يتم الحصول على رمز اتصال.");
+  return {success:true,message:"نجح الاتصال بمنصة هاتف وتم الحصول على رمز الدخول. لم يتم إرسال أي رسالة."};
 }
