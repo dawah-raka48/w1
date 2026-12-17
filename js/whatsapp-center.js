@@ -163,9 +163,11 @@
   if(!rows.length){root.className="wa-empty";root.textContent="لم تُرجع هاتف أي قوالب لهذه القناة.";return;}
   root.className="wa-template-cards";
   root.innerHTML=rows.map(t=>{
-   const params=(t.requiredParameters||[]).map(p=>({type:p.type,count:Number(p.variableCount||0),names:p.variableNames||[],named:!!p.usesNamedVariables}));
+   const params=(t.requiredParameters||[]).map(p=>({type:p.type,count:Number(p.variableCount||0),names:p.variableNames||[],named:!!p.usesNamedVariables,auto:!!p.autoPopulated}));
    const count=params.reduce((n,p)=>n+p.count,0),can=!!t.canBeSent;
-   return '<article class="wa-template-card"><div class="wa-template-card-head"><strong>'+esc(t.name)+'</strong><span class="wa-template-status '+(can?"ready":"blocked")+'">'+esc(t.status||"غير محدد")+'</span></div><div class="wa-template-meta"><span>اللغة: '+esc(t.language||"—")+'</span><span>الفئة: '+esc(t.category||"—")+'</span><span>متغيرات مطلوبة: '+count+'</span><span>'+(can?"قابل للإرسال":"غير قابل للإرسال")+'</span></div><p>'+esc(t.bodyText||"لا يوجد نص متاح للقالب")+'</p>'+(t.rejectedReason?'<small class="wa-template-reason">سبب الرفض: '+esc(t.rejectedReason)+'</small>':"")+(t.hasPlaceholderValues?'<small class="wa-template-reason">تنبيه: توجد قيم تجريبية يجب استبدالها قبل الإرسال.</small>':"")+'</article>';
+   const componentNames={1:"رأس الرسالة",2:"المتن",3:"التذييل",4:"الأزرار",5:"الكاروسيل",99:"غير مدعوم"};
+   const variableSummary=params.map(p=>(componentNames[p.type]||("مكوّن "+p.type))+": "+p.count+" متغير"+(p.names.length?" ("+p.names.join("، ")+")":"")+(p.named?" · متغيرات مسماة":"")+(p.auto?" · يملؤه هاتف تلقائيًا":"")).join(" | ");
+   return '<article class="wa-template-card"><div class="wa-template-card-head"><strong>'+esc(t.name)+'</strong><span class="wa-template-status '+(can?"ready":"blocked")+'">'+esc(t.status||"غير محدد")+'</span></div><div class="wa-template-meta"><span>اللغة: '+esc(t.language||"—")+'</span><span>الفئة: '+esc(t.category||"—")+'</span><span>متغيرات مطلوبة: '+count+'</span><span>'+(can?"قابل للإرسال":"غير قابل للإرسال")+'</span></div><small class="wa-template-params">'+esc(variableSummary||"لا توجد متغيرات مطلوبة")+'</small><p>'+esc(t.bodyText||"لا يوجد نص متاح للقالب")+'</p>'+(t.rejectedReason?'<small class="wa-template-reason">سبب الرفض: '+esc(t.rejectedReason)+'</small>':"")+(t.hasPlaceholderValues?'<small class="wa-template-reason">تنبيه: توجد قيم تجريبية يجب استبدالها قبل الإرسال.</small>':"")+'</article>';
   }).join("");
   populateHatifTemplateSelects(rows);
  }
