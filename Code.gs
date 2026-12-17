@@ -1153,8 +1153,9 @@ function getPendingWhatsAppEmployees_() {
 }
 function saveWhatsAppSettings_(data) {
   const selectedTemplate = String(data.templateName || WA_TEMPLATE_NAME);
-  const allowedTemplates = ["weekly_report_reminder202612", "weekly_report_reminder2026121"];
-  if (!allowedTemplates.includes(selectedTemplate)) throw new Error("القالب المختار غير مسموح به");
+  const assignedTemplates=getHatifTemplateAssignments_().assignments;
+  const allowedTemplates=Object.keys(assignedTemplates).filter(k=>k.indexOf("reminder")===0).map(k=>assignedTemplates[k].name);
+  if(!allowedTemplates.includes(selectedTemplate))throw new Error("القالب المختار غير مخصص للتذكيرات في صفحة إدارة قوالب هاتف");
   const times = [data.time1, data.time2, data.time3];
   times.forEach((t,i) => { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(t||""))) throw new Error("وقت التذكير " + (i+1) + " غير صحيح"); });
   const sortedTimes = times.map(timeMinutes_).sort((a,b)=>a-b);
@@ -1165,7 +1166,7 @@ function saveWhatsAppSettings_(data) {
   ["time1","time2","time3"].forEach((k,i)=>writeWhatsAppSetting_(k,times[i]));
   writeWhatsAppSetting_("enabled", enabled ? "true" : "false");
   writeWhatsAppSetting_("templateName", selectedTemplate);
-  writeWhatsAppSetting_("language", WA_TEMPLATE_LANGUAGE);
+  writeWhatsAppSetting_("language", getHatifTemplateLanguage_(selectedTemplate));
   writeWhatsAppSetting_("timezone", W1_TIME_ZONE);
   writeWhatsAppSetting_("lastScheduleUpdate", new Date().toISOString());
   syncWhatsAppTriggers_(enabled, times);
