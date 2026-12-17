@@ -1184,13 +1184,13 @@ function runScheduledWhatsAppReminders() {
   if (configuredDay !== "THU" || weekday !== "4") return {success:true,skipped:true,reason:"not_thursday"};
   const current=Utilities.formatDate(new Date(),W1_TIME_ZONE,"HH:mm");
   const slots=[
-    {time:settings.time1, templateName:getHatifTemplateForOperation_("reminder1","weekly_report_reminder202612")},
-    {time:settings.time2, templateName:getHatifTemplateForOperation_("reminder2","weekly_report_reminder2026121")},
-    {time:settings.time3, templateName:getHatifTemplateForOperation_("reminder3","weekly_report_reminder2026121")}
+    {time:settings.time1, operation:"reminder1", template:getHatifTemplateConfigForOperation_("reminder1","weekly_report_reminder202612")},
+    {time:settings.time2, operation:"reminder2", template:getHatifTemplateConfigForOperation_("reminder2","weekly_report_reminder2026121")},
+    {time:settings.time3, operation:"reminder3", template:getHatifTemplateConfigForOperation_("reminder3","weekly_report_reminder2026121")}
   ].filter(x=>x.time);
-  const nearest=slots.map(x=>({time:x.time,templateName:x.templateName,diff:Math.abs(timeMinutes_(x.time)-timeMinutes_(current))})).sort((a,b)=>a.diff-b.diff)[0];
+  const nearest=slots.map(x=>({time:x.time,templateName:x.template.name,language:x.template.language,diff:Math.abs(timeMinutes_(x.time)-timeMinutes_(current))})).sort((a,b)=>a.diff-b.diff)[0];
   if (!nearest || nearest.diff > 15) return {success:true,skipped:true,reason:"outside_schedule"};
-  return sendWhatsAppReminders_({source:"scheduled", reminderKey:nearest.time, templateName:nearest.templateName});
+  return sendWhatsAppReminders_({source:"scheduled", reminderKey:nearest.time, templateName:nearest.templateName, language:nearest.language});
 }
 function timeMinutes_(v){const p=String(v||"0:0").split(":");return Number(p[0])*60+Number(p[1]);}
 function getW1HatifAccessToken_() {
@@ -1201,10 +1201,10 @@ function getW1HatifAccessToken_() {
   if(response.getResponseCode()!==200) throw new Error("تعذر الحصول على رمز اتصال هاتف (HTTP "+response.getResponseCode()+")");
   const data=JSON.parse(response.getContentText()); if(!data.access_token) throw new Error("لم يرجع مزود هاتف رمز الدخول"); return data.access_token;
 }
-function sendHatifTemplate_(phone, name, token, templateName) {
+function sendHatifTemplate_(phone, name, token, templateName, language) {
   const channelId=PropertiesService.getScriptProperties().getProperty("HATIF_CHANNEL_ID");
   if(!channelId) throw new Error("HATIF_CHANNEL_ID غير مضبوط");
-  const response=UrlFetchApp.fetch("https://api.voxa.sa/v1/whatsapp/service-account/sendTemplate",{method:"post",contentType:"application/json",headers:{Authorization:"Bearer "+token},payload:JSON.stringify({ChannelId:channelId,TemplateName:templateName || WA_TEMPLATE_NAME,Language:WA_TEMPLATE_LANGUAGE,ToNumber:phone,Parameters:[{Type:"Body",Values:[{Type:"text",Text:name||""}]}]}),muteHttpExceptions:true});
+  const response=UrlFetchApp.fetch("https://api.voxa.sa/v1/whatsapp/service-account/sendTemplate",{method:"post",contentType:"application/json",headers:{Authorization:"Bearer "+token},payload:JSON.stringify({ChannelId:channelId,TemplateName:templateName || WA_TEMPLATE_NAME,Language:language || getHatifTemplateLanguage_(templateName || WA_TEMPLATE_NAME),ToNumber:phone,Parameters:[{Type:"Body",Values:[{Type:"text",Text:name||""}]}]}),muteHttpExceptions:true});
   const code=response.getResponseCode(), body=response.getContentText();
   return {accepted:code>=200&&code<300,code,body};
 }
@@ -1228,7 +1228,7 @@ function sendWhatsAppReminders_(options) {
     candidates.forEach(emp=>{
       const id=Utilities.getUuid(), now=new Date(), reminderKey=slotKey;
       let result;
-      try { result=sendHatifTemplate_(emp.phone,emp.name,token,templateName); }
+      try { result=sendHatifTemplate_(emp.phone,emp.name,token,templateName,options.language||getHatifTemplateLanguage_(templateName)); }
       catch(err){result={accepted:false,code:"ERROR",body:String(err.message||err)};}
       const status=result.accepted?"accepted":"failed"; if(result.accepted)accepted++;else failed++;
       const previous=queueRows.findIndex(r=>String(r[2])===week&&String(r[3])===emp.id&&String(r[7])===reminderKey);
@@ -1418,7 +1418,8 @@ function processManagerWhatsAppReminders_(manual) {
     const logSheet = sheets.logs;
     const existingLogs = logSheet.getLastRow() > 1 ? logSheet.getRange(2,1,logSheet.getLastRow()-1,13).getValues() : [];
     const token = getW1HatifAccessToken_();
-    const managerTemplateName = getHatifTemplateForOperation_("manager", WA_MANAGER_TEMPLATE_NAME);
+    const managerTemplateConfig = getHatifTemplateConfigForOperation_("manager", WA_MANAGER_TEMPLATE_NAME);
+    const managerTemplateName = managerTemplateConfig.name;
     let accepted = 0, failed = 0, skipped = 0, noOverdue = 0;
     managers.forEach(manager => {
       const managerId = String(manager[0] || "").trim();
@@ -1467,7 +1468,7 @@ function processManagerWhatsAppReminders_(manual) {
         const response = UrlFetchApp.fetch("https://api.voxa.sa/v1/whatsapp/service-account/sendTemplate", {
           method:"post", contentType:"application/json",
           headers:{Authorization:"Bearer "+token},
-          payload:JSON.stringify({ChannelId:PropertiesService.getScriptProperties().getProperty("HATIF_CHANNEL_ID"),TemplateName:managerTemplateName,Language:WA_TEMPLATE_LANGUAGE,ToNumber:phone,Parameters:[{Type:"Body",Values:values.map(v=>({Type:"text",Text:String(v || "")}))}]}),
+          payload:JSON.stringify({ChannelId:PropertiesService.getScriptProperties().getProperty("HATIF_CHANNEL_ID"),TemplateName:managerTemplateName,Language:managerTemplateConfig.language||WA_TEMPLATE_LANGUAGE,ToNumber:phone,Parameters:[{Type:"Body",Values:values.map(v=>({Type:"text",Text:String(v || "")}))}]}),
           muteHttpExceptions:true
         });
         const code = response.getResponseCode(), body = response.getContentText();
@@ -1576,7 +1577,8 @@ function isAfterWeeklyUploadDeadline_(){
 
 function sendAccountability_(data){
   data=data||{};
-  const accountabilityTemplateName=getHatifTemplateForOperation_("accountability", WA_ACCOUNTABILITY_TEMPLATE);
+  const accountabilityTemplateConfig=getHatifTemplateConfigForOperation_("accountability", WA_ACCOUNTABILITY_TEMPLATE);
+  const accountabilityTemplateName=accountabilityTemplateConfig.name;
   if(!isAfterWeeklyUploadDeadline_())throw new Error("لا يمكن إرسال المساءلة قبل إغلاق رفع التقارير يوم الخميس الساعة 10:00 مساءً بتوقيت السعودية.");
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
@@ -1598,7 +1600,7 @@ function sendAccountability_(data){
       sheets.logs.appendRow([id,now,week,emp.id,emp.name,emp.department,emp.phone,accountabilityTemplateName,"sending","PENDING","بدأ الاتصال بمزود Hatif",data.source||"manual",settings.day||"",settings.time||""]);
       const row=sheets.logs.getLastRow();SpreadsheetApp.flush();
       try{
-        const payload={ChannelId:channelId,TemplateName:accountabilityTemplateName,Language:WA_TEMPLATE_LANGUAGE,ToNumber:emp.phone,Parameters:[{Type:"Body",Values:[{Type:"text",Text:String(emp.name||"موظف")},{Type:"text",Text:String(emp.department||"القسم")}]}]};
+        const payload={ChannelId:channelId,TemplateName:accountabilityTemplateName,Language:accountabilityTemplateConfig.language||WA_TEMPLATE_LANGUAGE,ToNumber:emp.phone,Parameters:[{Type:"Body",Values:[{Type:"text",Text:String(emp.name||"موظف")},{Type:"text",Text:String(emp.department||"القسم")}]}]};
         const response=UrlFetchApp.fetch("https://api.voxa.sa/v1/whatsapp/service-account/sendTemplate",{method:"post",contentType:"application/json",headers:{Authorization:"Bearer "+token},payload:JSON.stringify(payload),muteHttpExceptions:true});
         const code=response.getResponseCode(),body=response.getContentText(),ok=code>=200&&code<300;
         if(ok)sent++;else failed++;
@@ -1697,7 +1699,13 @@ function saveHatifTemplateAssignments_(data){
   PropertiesService.getScriptProperties().setProperty("HATIF_TEMPLATE_ASSIGNMENTS",JSON.stringify(next));
   return {success:true,message:"تم حفظ تخصيص القوالب بعد التحقق من وجودها واعتمادها في هاتف.",assignments:next};
 }
-function getHatifTemplateForOperation_(operation,fallbackName){
+function getHatifTemplateConfigForOperation_(operation,fallbackName){
   const item=getHatifTemplateAssignments_().assignments[operation];
-  return item&&item.name?item.name:fallbackName;
+  return item&&item.name?item:{name:fallbackName,language:WA_TEMPLATE_LANGUAGE};
+}
+function getHatifTemplateForOperation_(operation,fallbackName){return getHatifTemplateConfigForOperation_(operation,fallbackName).name;}
+function getHatifTemplateLanguage_(templateName){
+  const a=getHatifTemplateAssignments_().assignments;
+  const item=Object.keys(a).map(k=>a[k]).find(x=>x.name===templateName);
+  return item&&item.language?item.language:WA_TEMPLATE_LANGUAGE;
 }
