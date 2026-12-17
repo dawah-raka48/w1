@@ -66,7 +66,7 @@
     <section class="wa-panel wa-accountability-history"><div class="wa-panel-head"><div><span>متابعة الإجراءات</span><h2>سجل المساءلات الأخيرة</h2></div><i class="fa-solid fa-clock-rotate-left"></i></div><div id="waAccLogs" class="wa-empty">جارٍ تحميل السجل...</div></section>
    </div>
   </section>`;
-  document.querySelectorAll("[data-wa-tab]").forEach(btn=>btn.addEventListener("click",()=>{switchTab(btn.dataset.waTab);if(btn.dataset.waTab==="templates"&&!window.waTemplateLoaded)loadHatifTemplates();}));
+  document.querySelectorAll("[data-wa-tab]").forEach(btn=>btn.addEventListener("click",()=>{switchTab(btn.dataset.waTab);if(btn.dataset.waTab==="templates"){loadHatifConnectionStatus();if(!window.waTemplateLoaded)loadHatifTemplates();}}));
   document.getElementById("waTemplateFetch").onclick=loadHatifTemplates;
   document.getElementById("waTemplateSave").onclick=saveHatifTemplateAssignments;
   document.getElementById("waSave").onclick=save;
