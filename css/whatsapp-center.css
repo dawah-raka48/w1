@@ -224,3 +224,5 @@ body.dark .wa-dialog{background:var(--surface);border-color:var(--border)}
 .wa-template-save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
 .wa-template-save-row span{font-size:10px;color:var(--text-light);line-height:1.8}.wa-template-save-row button{width:auto;min-width:190px}
 @media(max-width:700px){.wa-template-toolbar{align-items:stretch;flex-direction:column}.wa-template-toolbar button{width:100%}.wa-template-cards,.wa-template-map-grid{grid-template-columns:1fr}.wa-template-save-row{align-items:stretch;flex-direction:column}.wa-template-save-row button{width:100%}}
+
+.wa-template-params{display:block;margin:0 0 8px;color:var(--text-light);font-size:9px;line-height:1.8}
