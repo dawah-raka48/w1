@@ -38,14 +38,17 @@
    </div>
    <div class="wa-tab-panel" data-wa-panel="reminders">
     <section class="wa-panel wa-hatif-settings"><div class="wa-panel-head"><div><span>إعدادات الربط</span><h2>الاتصال بمنصة هاتف (Voxa)</h2></div><i class="fa-solid fa-plug-circle-bolt"></i></div>
-     <p class="wa-muted">أدخل بيانات الربط الصادرة من منصة هاتف. تُحفظ البيانات السرية في خصائص مشروع Apps Script ولا تُعرض مرة أخرى داخل الصفحة.</p>
+     <p class="wa-muted">أدخل بيانات الربط الصادرة من منصة هاتف. تُحفظ بيانات الدخول وروابط API في Script Properties داخل Google Apps Script، ولا تُرسل مفاتيحك إلى المتصفح بعد الحفظ.</p>
      <div class="wa-hatif-grid">
       <label>Client ID<input id="waHatifClientId" type="text" autocomplete="off" placeholder="أدخل Client ID"></label>
       <label>Client Secret<input id="waHatifClientSecret" type="password" autocomplete="new-password" placeholder="أدخل السر — اتركه فارغًا للإبقاء على الحالي"></label>
       <label>Channel ID<input id="waHatifChannelId" type="text" autocomplete="off" placeholder="أدخل Channel ID"></label>
+      <label>رابط المصادقة (Token URL)<input id="waHatifTokenUrl" type="url" dir="ltr" autocomplete="off" placeholder="https://api.voxa.sa/connect/token"></label>
+      <label>رابط جلب القوالب (Templates URL)<input id="waHatifTemplatesUrl" type="url" dir="ltr" autocomplete="off" placeholder="https://api.hatif.io/v1/whatsapp/service-account/templates?channelId={channelId}"></label>
+      <label>رابط إرسال الرسائل (Send URL)<input id="waHatifSendUrl" type="url" dir="ltr" autocomplete="off" placeholder="https://api.voxa.sa/v1/whatsapp/service-account/sendTemplate"></label>
      </div>
      <div class="wa-hatif-actions"><span id="waHatifStatus" class="wa-hatif-status">جارٍ فحص إعدادات الربط...</span><div><button id="waHatifSave" type="button" class="wa-btn wa-btn-muted">حفظ بيانات الربط</button><button id="waHatifTest" type="button" class="wa-btn wa-btn-send">اختبار الاتصال</button></div></div>
-     <small class="wa-hatif-note">اختبار الاتصال يتحقق من صلاحية بيانات الدخول فقط، ولا يرسل أي رسالة واتساب. لا تضع كلمة المرور أو Client Secret في محادثة أو ملف عام.</small>
+     <small class="wa-hatif-note">يمكنك تعديل روابط المصادقة وجلب القوالب والإرسال يدويًا. تُقبل روابط HTTPS على نطاقات هاتف/Voxa فقط. اختبار الاتصال لا يرسل أي رسالة.</small>
     </section>    <section class="wa-panel wa-manager-control"><div class="wa-panel-head"><div><span>رؤساء الأقسام</span><h2>تذكير رؤساء الأقسام</h2></div><i class="fa-solid fa-user-tie"></i></div><div class="wa-manager-control-body"><div><strong>موعد الإرسال: الخميس، 7:00 مساءً</strong><p>القالب: weekly_report01 — يتضمن عدد وأسماء الموظفين المتأخرين (حتى 6 أسماء).</p><small id="waManagerState">جارٍ قراءة الحالة...</small></div><div class="wa-manager-actions"><button id="waManagerSend" class="wa-btn wa-btn-send" type="button">إرسال تذكير الآن</button><button id="waManagerToggle" class="wa-btn wa-btn-muted" type="button" disabled>تحميل الحالة...</button></div></div></section>
     <div class="wa-layout"><section class="wa-panel wa-schedule"><div class="wa-panel-head"><div><span>جدولة التقارير</span><h2>مواعيد التذكيرات</h2></div><i class="fa-regular fa-calendar-check"></i></div><p class="wa-muted">يُستهدف الموظفون النشطون الذين لم يرفعوا تقرير الأسبوع الحالي فقط.</p><div class="wa-weekday-banner"><i class="fa-regular fa-calendar-check"></i><span>يوم إرسال التذكيرات الثلاثة: <strong>الخميس من كل أسبوع</strong></span><small>بتوقيت المملكة العربية السعودية</small></div>
      <div class="wa-reminder-row"><div class="wa-reminder-number">01</div><div class="wa-reminder-info"><strong>التذكير الأول — رسالة أولى</strong><small>weekly_report_reminder202612</small></div><label class="wa-time-field">وقت الإرسال — الخميس<input id="waT1" type="time" value="10:00"></label></div>
@@ -202,13 +205,17 @@
  async function loadHatifConnectionStatus(){
   const el=document.getElementById("waHatifStatus");if(!el)return;
   try{const r=await api("getHatifConnectionStatus");if(!r.success)throw Error(r.message||"تعذر قراءة حالة الربط");
-   el.textContent=r.configured?"بيانات الربط محفوظة · Client ID: "+r.clientId+" · Channel: "+r.channelId:"بيانات الربط غير مكتملة";
+   el.textContent=r.configured?"بيانات الربط محفوظة في Google Apps Script · Client ID: "+r.clientId+" · Channel: "+r.channelId:"بيانات الربط غير مكتملة";
    el.classList.toggle("is-ready",!!r.configured);
+   const ep=r.endpoints||{};
+   if(document.getElementById("waHatifTokenUrl"))document.getElementById("waHatifTokenUrl").value=ep.tokenUrl||"";
+   if(document.getElementById("waHatifTemplatesUrl"))document.getElementById("waHatifTemplatesUrl").value=ep.templatesUrl||"";
+   if(document.getElementById("waHatifSendUrl"))document.getElementById("waHatifSendUrl").value=ep.sendUrl||"";
   }catch(e){el.textContent=e.message;el.classList.remove("is-ready");}
  }
  async function saveHatifConnection(){
   const b=document.getElementById("waHatifSave");b.disabled=true;
-  try{const r=await api("saveHatifConnection",{clientId:document.getElementById("waHatifClientId").value,clientSecret:document.getElementById("waHatifClientSecret").value,channelId:document.getElementById("waHatifChannelId").value});if(!r.success)throw Error(r.message||"تعذر حفظ بيانات الربط");
+  try{const r=await api("saveHatifConnection",{clientId:document.getElementById("waHatifClientId").value,clientSecret:document.getElementById("waHatifClientSecret").value,channelId:document.getElementById("waHatifChannelId").value,tokenUrl:document.getElementById("waHatifTokenUrl").value,templatesUrl:document.getElementById("waHatifTemplatesUrl").value,sendUrl:document.getElementById("waHatifSendUrl").value});if(!r.success)throw Error(r.message||"تعذر حفظ بيانات الربط");
    document.getElementById("waHatifClientSecret").value="";await loadHatifConnectionStatus();await modal({title:"تم حفظ بيانات الربط",message:r.message,icon:"fa-circle-check",confirmText:"حسنًا",hideCancel:true});
   }catch(e){await modal({title:"تعذر حفظ بيانات الربط",message:e.message,icon:"fa-circle-exclamation",confirmText:"حسنًا",hideCancel:true});}finally{b.disabled=false;}
  }
