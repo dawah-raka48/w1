@@ -1198,14 +1198,14 @@ function getW1HatifAccessToken_() {
   const props=PropertiesService.getScriptProperties();
   const clientId=props.getProperty("HATIF_CLIENT_ID"), clientSecret=props.getProperty("HATIF_CLIENT_SECRET");
   if(!clientId||!clientSecret) throw new Error("إعدادات اتصال هاتف غير مكتملة في Script Properties");
-  const response=UrlFetchApp.fetch("https://api.voxa.sa/connect/token",{method:"post",contentType:"application/x-www-form-urlencoded",payload:{client_id:clientId,client_secret:clientSecret,grant_type:"client_credentials",scope:"VoxaAPI"},muteHttpExceptions:true});
+  const response=UrlFetchApp.fetch(PropertiesService.getScriptProperties().getProperty("HATIF_TOKEN_URL")||getHatifEndpointDefaults_().tokenUrl,{method:"post",contentType:"application/x-www-form-urlencoded",payload:{client_id:clientId,client_secret:clientSecret,grant_type:"client_credentials",scope:"VoxaAPI"},muteHttpExceptions:true});
   if(response.getResponseCode()!==200) throw new Error("تعذر الحصول على رمز اتصال هاتف (HTTP "+response.getResponseCode()+")");
   const data=JSON.parse(response.getContentText()); if(!data.access_token) throw new Error("لم يرجع مزود هاتف رمز الدخول"); return data.access_token;
 }
 function sendHatifTemplate_(phone, name, token, templateName, language) {
   const channelId=PropertiesService.getScriptProperties().getProperty("HATIF_CHANNEL_ID");
   if(!channelId) throw new Error("HATIF_CHANNEL_ID غير مضبوط");
-  const response=UrlFetchApp.fetch("https://api.voxa.sa/v1/whatsapp/service-account/sendTemplate",{method:"post",contentType:"application/json",headers:{Authorization:"Bearer "+token},payload:JSON.stringify({ChannelId:channelId,TemplateName:templateName || WA_TEMPLATE_NAME,Language:language || getHatifTemplateLanguage_(templateName || WA_TEMPLATE_NAME),ToNumber:phone,Parameters:[{Type:"Body",Values:[{Type:"text",Text:name||""}]}]}),muteHttpExceptions:true});
+  const response=UrlFetchApp.fetch(PropertiesService.getScriptProperties().getProperty("HATIF_SEND_URL")||getHatifEndpointDefaults_().sendUrl,{method:"post",contentType:"application/json",headers:{Authorization:"Bearer "+token},payload:JSON.stringify({ChannelId:channelId,TemplateName:templateName || WA_TEMPLATE_NAME,Language:language || getHatifTemplateLanguage_(templateName || WA_TEMPLATE_NAME),ToNumber:phone,Parameters:[{Type:"Body",Values:[{Type:"text",Text:name||""}]}]}),muteHttpExceptions:true});
   const code=response.getResponseCode(), body=response.getContentText();
   return {accepted:code>=200&&code<300,code,body};
 }
@@ -1614,32 +1614,43 @@ function sendAccountability_(data){
 }
 
 /* Hatif/Voxa connection settings — admin-only, secrets never returned to browser. */
-function getHatifConnectionStatus_() {
-  const p = PropertiesService.getScriptProperties();
-  const id = p.getProperty("HATIF_CLIENT_ID") || "";
-  const secret = p.getProperty("HATIF_CLIENT_SECRET") || "";
-  const channel = p.getProperty("HATIF_CHANNEL_ID") || "";
+function getHatifEndpointDefaults_() {
   return {
-    success: true,
-    configured: !!(id && secret && channel),
-    clientId: id ? (id.length > 8 ? id.slice(0,4) + "••••" + id.slice(-4) : "••••") : "",
-    hasClientSecret: !!secret,
-    channelId: channel ? (channel.length > 8 ? channel.slice(0,4) + "••••" + channel.slice(-4) : "••••") : ""
+    tokenUrl:"https://api.voxa.sa/connect/token",
+    templatesUrl:"https://api.hatif.io/v1/whatsapp/service-account/templates?channelId={channelId}",
+    sendUrl:"https://api.voxa.sa/v1/whatsapp/service-account/sendTemplate"
   };
 }
+function validateHatifEndpoint_(value,label) {
+  const url=String(value||"").trim();
+  if(!/^https:\/\//i.test(url)) throw new Error(label+" يجب أن يبدأ بـ https://");
+  const match=url.match(/^https:\/\/([^\/?#]+)/i);
+  const host=match?match[1].toLowerCase().split(":")[0]:"";
+  if(host!=="api.voxa.sa" && host!=="api.hatif.io") throw new Error(label+" يجب أن يكون على نطاق منصة هاتف المعتمد (api.voxa.sa أو api.hatif.io).");
+  if(/[<>\s]/.test(url)) throw new Error(label+" يحتوي على أحرف غير صالحة.");
+  return url;
+}
+function getHatifConnectionStatus_() {
+  const p=PropertiesService.getScriptProperties(),d=getHatifEndpointDefaults_();
+  const id=p.getProperty("HATIF_CLIENT_ID")||"",secret=p.getProperty("HATIF_CLIENT_SECRET")||"",channel=p.getProperty("HATIF_CHANNEL_ID")||"";
+  return {success:true,configured:!!(id&&secret&&channel),clientId:id?(id.length>8?id.slice(0,4)+"••••"+id.slice(-4):"••••"):"",hasClientSecret:!!secret,channelId:channel?(channel.length>8?channel.slice(0,4)+"••••"+channel.slice(-4):"••••"):"",endpoints:{
+    tokenUrl:p.getProperty("HATIF_TOKEN_URL")||d.tokenUrl,
+    templatesUrl:p.getProperty("HATIF_TEMPLATES_URL")||d.templatesUrl,
+    sendUrl:p.getProperty("HATIF_SEND_URL")||d.sendUrl
+  }};
+}
 function saveHatifConnection_(data) {
-  const id = String(data.clientId || "").trim();
-  const secret = String(data.clientSecret || "").trim();
-  const channel = String(data.channelId || "").trim();
-  const p = PropertiesService.getScriptProperties();
-  const nextId = id || p.getProperty("HATIF_CLIENT_ID") || "";
-  const nextSecret = secret || p.getProperty("HATIF_CLIENT_SECRET") || "";
-  const nextChannel = channel || p.getProperty("HATIF_CHANNEL_ID") || "";
-  if (!nextId || !nextSecret || !nextChannel) throw new Error("أكمل Client ID وClient Secret وChannel ID قبل الحفظ.");
-  if (id) p.setProperty("HATIF_CLIENT_ID", id);
-  if (secret) p.setProperty("HATIF_CLIENT_SECRET", secret);
-  if (channel) p.setProperty("HATIF_CHANNEL_ID", channel);
-  return {success:true,message:"تم حفظ بيانات ربط هاتف بأمان في خصائص المشروع."};
+  data=data||{};
+  const p=PropertiesService.getScriptProperties(),d=getHatifEndpointDefaults_();
+  const id=String(data.clientId||"").trim(),secret=String(data.clientSecret||"").trim(),channel=String(data.channelId||"").trim();
+  const nextId=id||p.getProperty("HATIF_CLIENT_ID")||"",nextSecret=secret||p.getProperty("HATIF_CLIENT_SECRET")||"",nextChannel=channel||p.getProperty("HATIF_CHANNEL_ID")||"";
+  if(!nextId||!nextSecret||!nextChannel)throw new Error("أكمل Client ID وClient Secret وChannel ID قبل الحفظ.");
+  const tokenUrl=validateHatifEndpoint_(data.tokenUrl||p.getProperty("HATIF_TOKEN_URL")||d.tokenUrl,"رابط المصادقة");
+  const templatesUrl=validateHatifEndpoint_(data.templatesUrl||p.getProperty("HATIF_TEMPLATES_URL")||d.templatesUrl,"رابط جلب القوالب");
+  const sendUrl=validateHatifEndpoint_(data.sendUrl||p.getProperty("HATIF_SEND_URL")||d.sendUrl,"رابط إرسال الرسائل");
+  if(id)p.setProperty("HATIF_CLIENT_ID",id);if(secret)p.setProperty("HATIF_CLIENT_SECRET",secret);if(channel)p.setProperty("HATIF_CHANNEL_ID",channel);
+  p.setProperties({HATIF_TOKEN_URL:tokenUrl,HATIF_TEMPLATES_URL:templatesUrl,HATIF_SEND_URL:sendUrl},true);
+  return {success:true,message:"تم حفظ بيانات الاتصال وروابط API في Script Properties داخل مشروع Google Apps Script."};
 }
 function testHatifConnection_() {
   const p = PropertiesService.getScriptProperties();
@@ -1655,7 +1666,8 @@ function getHatifTemplates_() {
   const channelId=String(PropertiesService.getScriptProperties().getProperty("HATIF_CHANNEL_ID")||"").trim();
   if(!channelId) throw new Error("Channel ID غير محفوظ في إعدادات الربط.");
   const token=getW1HatifAccessToken_();
-  const url="https://api.hatif.io/v1/whatsapp/service-account/templates?channelId="+encodeURIComponent(channelId);
+  const templateEndpoint=PropertiesService.getScriptProperties().getProperty("HATIF_TEMPLATES_URL")||getHatifEndpointDefaults_().templatesUrl;
+  const url=templateEndpoint.indexOf("{channelId}")>=0?templateEndpoint.replace(/\\{channelId\\}/g,encodeURIComponent(channelId)):(templateEndpoint.indexOf("channelId=")>=0?templateEndpoint:templateEndpoint+(templateEndpoint.indexOf("?")>=0?"&":"?")+"channelId="+encodeURIComponent(channelId));
   const response=UrlFetchApp.fetch(url,{method:"get",headers:{Authorization:"Bearer "+token},muteHttpExceptions:true});
   const code=response.getResponseCode(),body=response.getContentText();
   if(code<200||code>=300){
