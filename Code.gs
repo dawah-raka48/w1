@@ -1649,7 +1649,7 @@ function saveHatifConnection_(data) {
   const templatesUrl=validateHatifEndpoint_(data.templatesUrl||p.getProperty("HATIF_TEMPLATES_URL")||d.templatesUrl,"رابط جلب القوالب");
   const sendUrl=validateHatifEndpoint_(data.sendUrl||p.getProperty("HATIF_SEND_URL")||d.sendUrl,"رابط إرسال الرسائل");
   if(id)p.setProperty("HATIF_CLIENT_ID",id);if(secret)p.setProperty("HATIF_CLIENT_SECRET",secret);if(channel)p.setProperty("HATIF_CHANNEL_ID",channel);
-  p.setProperties({HATIF_TOKEN_URL:tokenUrl,HATIF_TEMPLATES_URL:templatesUrl,HATIF_SEND_URL:sendUrl},true);
+  p.setProperties({HATIF_TOKEN_URL:tokenUrl,HATIF_TEMPLATES_URL:templatesUrl,HATIF_SEND_URL:sendUrl},false);
   return {success:true,message:"تم حفظ بيانات الاتصال وروابط API في Script Properties داخل مشروع Google Apps Script."};
 }
 function testHatifConnection_() {
