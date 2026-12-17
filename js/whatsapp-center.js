@@ -114,7 +114,7 @@
    document.getElementById("waConnection").innerHTML="<i></i> متصل بالخادم";document.getElementById("waConnection").classList.add("is-online");
    document.getElementById("waPending").textContent=r.pendingCount??0;document.getElementById("waWeek").textContent=r.week||"الأسبوع الحالي";
    document.getElementById("waAccepted").textContent=r.acceptedToday??0;document.getElementById("waFailed").textContent=r.failedToday??0;
-   const s=r.settings||{};document.getElementById("waTemplate").value=s.templateName||"weekly_report_reminder202612";[1,2,3].forEach(n=>document.getElementById("waT"+n).value=s["time"+n]||["10:00","16:00","19:00"][n-1]);
+   const s=r.settings||{};await loadReminderTemplateOptions(s.templateName||"weekly_report_reminder202612");[1,2,3].forEach(n=>document.getElementById("waT"+n).value=s["time"+n]||["10:00","16:00","19:00"][n-1]);
    const waIsEnabled=String(s.enabled||"").trim().toLowerCase()==="true";document.getElementById("waEnabled").checked=waIsEnabled;document.getElementById("waState").textContent=waIsEnabled?"مفعّلة":"متوقفة";
    const managerOn=!!r.managerReminderEnabled;const managerButton=document.getElementById("waManagerToggle");managerButton.disabled=false;managerButton.dataset.enabled=String(managerOn);managerButton.textContent=managerOn?"إيقاف التذكير":"تشغيل التذكير";managerButton.classList.toggle("wa-manager-on",managerOn);
    document.getElementById("waManagerState").textContent=managerOn?"التذكير مفعّل — سيتم الإرسال يوم الخميس الساعة 7 مساءً":"التذكير متوقف — لن يتم إرسال رسائل لرؤساء الأقسام";render(r.logs||[]);loadAccountability();
@@ -128,6 +128,16 @@
  }
 
 
+ async function loadReminderTemplateOptions(selected){
+  const el=document.getElementById("waTemplate");if(!el)return;
+  try{
+   const r=await api("getHatifTemplateAssignments");if(!r.success)throw Error(r.message||"تعذر تحميل تخصيص القوالب");
+   const a=r.assignments||{},items=[["reminder1","التذكير الأول"],["reminder2","التذكير الثاني — عاجل"]];
+   const unique=[];items.forEach(([k,label])=>{const x=a[k];if(x&&x.name&&!unique.some(y=>y.name===x.name&&y.language===x.language))unique.push({name:x.name,language:x.language,label});});
+   el.innerHTML=unique.map(x=>'<option value="'+esc(x.name)+'">'+esc(x.label+" · "+x.name)+'</option>').join("");
+   el.value=unique.some(x=>x.name===selected)?selected:(unique[0]?.name||"");
+  }catch(e){console.warn("Reminder template assignments could not be loaded:",e);}
+ }
  async function loadHatifTemplates(){
   const button=document.getElementById("waTemplateFetch"),state=document.getElementById("waTemplateFetchState"),err=document.getElementById("waTemplateFetchError"),list=document.getElementById("waTemplateList");
   if(button){button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> جارٍ الجلب...';}
