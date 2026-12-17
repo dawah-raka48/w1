@@ -1667,7 +1667,7 @@ function getHatifTemplates_() {
   if(!channelId) throw new Error("Channel ID غير محفوظ في إعدادات الربط.");
   const token=getW1HatifAccessToken_();
   const templateEndpoint=PropertiesService.getScriptProperties().getProperty("HATIF_TEMPLATES_URL")||getHatifEndpointDefaults_().templatesUrl;
-  const url=templateEndpoint.indexOf("{channelId}")>=0?templateEndpoint.replace(/\\{channelId\\}/g,encodeURIComponent(channelId)):(templateEndpoint.indexOf("channelId=")>=0?templateEndpoint:templateEndpoint+(templateEndpoint.indexOf("?")>=0?"&":"?")+"channelId="+encodeURIComponent(channelId));
+  const url=templateEndpoint.indexOf("{channelId}")>=0?templateEndpoint.split("{channelId}").join(encodeURIComponent(channelId)):(templateEndpoint.indexOf("channelId=")>=0?templateEndpoint:templateEndpoint+(templateEndpoint.indexOf("?")>=0?"&":"?")+"channelId="+encodeURIComponent(channelId));
   const response=UrlFetchApp.fetch(url,{method:"get",headers:{Authorization:"Bearer "+token},muteHttpExceptions:true});
   const code=response.getResponseCode(),body=response.getContentText();
   if(code<200||code>=300){
