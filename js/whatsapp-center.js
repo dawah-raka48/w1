@@ -15,7 +15,27 @@
     <article class="wa-stat"><span class="wa-stat-icon blue"><i class="fa-regular fa-clock"></i></span><div><small>حالة الجدولة</small><strong id="waState">متوقفة</strong><em>Asia/Riyadh</em></div></article>
    </div>
 
-   <nav class="wa-tabs"><button type="button" class="wa-tab" data-wa-tab="reminders"><i class="fa-regular fa-bell"></i><span>التذكيرات</span><small>إشعارات رفع التقارير</small></button><button type="button" class="wa-tab active" data-wa-tab="accountability"><i class="fa-solid fa-clipboard-question"></i><span>المساءلة</span><small>طلب توضيح عدم رفع التقرير</small></button></nav>
+   <nav class="wa-tabs"><button type="button" class="wa-tab" data-wa-tab="reminders"><i class="fa-regular fa-bell"></i><span>التذكيرات</span><small>إشعارات رفع التقارير</small></button><button type="button" class="wa-tab active" data-wa-tab="accountability"><i class="fa-solid fa-clipboard-question"></i><span>المساءلة</span><small>طلب توضيح عدم رفع التقرير</small></button><button type="button" class="wa-tab" data-wa-tab="templates"><i class="fa-solid fa-layer-group"></i><span>إدارة القوالب</span><small>جلب القوالب وتخصيصها</small></button></nav>
+   <div class="wa-tab-panel" data-wa-panel="templates">
+    <section class="wa-panel wa-template-manager">
+     <div class="wa-panel-head"><div><span>اتصال مباشر بمنصة هاتف</span><h2>قوالب واتساب المعتمدة</h2></div><i class="fa-solid fa-layer-group"></i></div>
+     <div class="wa-template-toolbar"><div><strong id="waTemplateFetchState">لم يتم جلب القوالب بعد</strong><small id="waTemplateFetchTime">اضغط جلب القوالب للتحقق من القناة المرتبطة.</small></div><button id="waTemplateFetch" class="wa-btn wa-btn-send" type="button"><i class="fa-solid fa-rotate"></i> جلب القوالب من هاتف</button></div>
+     <div id="waTemplateFetchError" class="wa-template-error" hidden></div>
+     <div id="waTemplateList" class="wa-template-list"><div class="wa-empty">لم يتم تحميل قائمة القوالب بعد.</div></div>
+    </section>
+    <section class="wa-panel wa-template-assignments">
+     <div class="wa-panel-head"><div><span>تخصيص عمليات الإرسال</span><h2>ربط كل عملية بالقالب المناسب</h2></div><i class="fa-solid fa-link"></i></div>
+     <p class="wa-muted">اختر قالبًا موجودًا وحالته تسمح بالإرسال. لا يمكن حفظ التخصيص إلا بعد جلب القوالب والتحقق من اعتمادها.</p>
+     <div class="wa-template-map-grid">
+      <label>التذكير الأول<select id="waMapReminder1"><option value="">جلب القوالب أولًا</option></select><small>موعد الخميس الأول</small></label>
+      <label>التذكير الثاني<select id="waMapReminder2"><option value="">جلب القوالب أولًا</option></select><small>موعد الخميس الثاني</small></label>
+      <label>التذكير الثالث<select id="waMapReminder3"><option value="">جلب القوالب أولًا</option></select><small>موعد الخميس الثالث</small></label>
+      <label>تذكير رؤساء الأقسام<select id="waMapManager"><option value="">جلب القوالب أولًا</option></select><small>ملخص الموظفين المتأخرين لكل قسم</small></label>
+      <label>مساءلة الموظف<select id="waMapAccountability"><option value="">جلب القوالب أولًا</option></select><small>طلب توضيح عدم رفع التقرير</small></label>
+     </div>
+     <div class="wa-template-save-row"><span id="waTemplateAssignmentState">التخصيص الافتراضي مطابق للقوالب المعتمدة الحالية.</span><button id="waTemplateSave" class="wa-btn wa-btn-send" type="button" disabled>حفظ تخصيص القوالب</button></div>
+    </section>
+   </div>
    <div class="wa-tab-panel" data-wa-panel="reminders">
     <section class="wa-panel wa-hatif-settings"><div class="wa-panel-head"><div><span>إعدادات الربط</span><h2>الاتصال بمنصة هاتف (Voxa)</h2></div><i class="fa-solid fa-plug-circle-bolt"></i></div>
      <p class="wa-muted">أدخل بيانات الربط الصادرة من منصة هاتف. تُحفظ البيانات السرية في خصائص مشروع Apps Script ولا تُعرض مرة أخرى داخل الصفحة.</p>
@@ -42,7 +62,9 @@
     <section class="wa-panel wa-accountability-history"><div class="wa-panel-head"><div><span>متابعة الإجراءات</span><h2>سجل المساءلات الأخيرة</h2></div><i class="fa-solid fa-clock-rotate-left"></i></div><div id="waAccLogs" class="wa-empty">جارٍ تحميل السجل...</div></section>
    </div>
   </section>`;
-  document.querySelectorAll("[data-wa-tab]").forEach(btn=>btn.addEventListener("click",()=>switchTab(btn.dataset.waTab)));
+  document.querySelectorAll("[data-wa-tab]").forEach(btn=>btn.addEventListener("click",()=>{switchTab(btn.dataset.waTab);if(btn.dataset.waTab==="templates"&&!window.waTemplateLoaded)loadHatifTemplates();}));
+  document.getElementById("waTemplateFetch").onclick=loadHatifTemplates;
+  document.getElementById("waTemplateSave").onclick=saveHatifTemplateAssignments;
   document.getElementById("waSave").onclick=save;
   document.getElementById("waHatifSave").onclick=saveHatifConnection;
   document.getElementById("waHatifTest").onclick=testHatifConnection;
@@ -105,6 +127,66 @@
   root.className="wa-table-wrap";root.innerHTML=`<table class="wa-table"><thead><tr><th>الموظف</th><th>القسم</th><th>الجوال</th><th>وقت المحاولة</th><th>الحالة</th><th>المصدر</th></tr></thead><tbody>${a.map(x=>`<tr><td>${esc(x.employeeName)}</td><td>${esc(x.department)}</td><td dir="ltr">${esc(x.phone)}</td><td>${esc(date(x.createdAt))}</td><td><span class="wa-status ${x.status==="accepted"?"accepted":"failed"}">${status(x.status)}</span></td><td>${x.source==="scheduled"?"تلقائي":x.source==="retry"?"إعادة محاولة":"يدوي"}</td></tr>`).join("")}</tbody></table>`;
  }
 
+
+ async function loadHatifTemplates(){
+  const button=document.getElementById("waTemplateFetch"),state=document.getElementById("waTemplateFetchState"),err=document.getElementById("waTemplateFetchError"),list=document.getElementById("waTemplateList");
+  if(button){button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> جارٍ الجلب...';}
+  if(err){err.hidden=true;err.textContent="";}
+  if(state)state.textContent="جارٍ الاتصال بمنصة هاتف وجلب قائمة القوالب...";
+  try{
+   const r=await api("getHatifTemplates");if(!r.success)throw Error(r.message||"تعذر جلب القوالب");
+   window.waTemplateData=r;window.waTemplateLoaded=true;
+   const ar=(r.templates||[]).filter(t=>t.language==="ar");
+   if(state)state.textContent="تم جلب "+(r.count??r.templates.length)+" قالبًا من هاتف · منها "+ar.length+" باللغة العربية";
+   document.getElementById("waTemplateFetchTime").textContent="آخر تحديث: "+date(r.fetchedAt);
+   renderHatifTemplates(r.templates||[]);
+   await loadHatifTemplateAssignments();
+  }catch(e){
+   window.waTemplateLoaded=false;
+   if(state)state.textContent="تعذر جلب القوالب من هاتف";
+   if(err){err.hidden=false;err.textContent=e.message;}
+   list.className="wa-empty";list.textContent="لم تصل قائمة القوالب. راجع رسالة الخطأ أعلاه، خصوصًا HTTP 404 أو ChannelNotFound.";
+  }finally{if(button){button.disabled=false;button.innerHTML='<i class="fa-solid fa-rotate"></i> جلب القوالب من هاتف';}}
+ }
+ function renderHatifTemplates(rows){
+  const root=document.getElementById("waTemplateList");if(!root)return;
+  if(!rows.length){root.className="wa-empty";root.textContent="لم تُرجع هاتف أي قوالب لهذه القناة.";return;}
+  root.className="wa-template-cards";
+  root.innerHTML=rows.map(t=>{
+   const params=(t.requiredParameters||[]).map(p=>({type:p.type,count:Number(p.variableCount||0),names:p.variableNames||[],named:!!p.usesNamedVariables}));
+   const count=params.reduce((n,p)=>n+p.count,0),can=!!t.canBeSent;
+   return '<article class="wa-template-card"><div class="wa-template-card-head"><strong>'+esc(t.name)+'</strong><span class="wa-template-status '+(can?"ready":"blocked")+'">'+esc(t.status||"غير محدد")+'</span></div><div class="wa-template-meta"><span>اللغة: '+esc(t.language||"—")+'</span><span>الفئة: '+esc(t.category||"—")+'</span><span>متغيرات مطلوبة: '+count+'</span><span>'+(can?"قابل للإرسال":"غير قابل للإرسال")+'</span></div><p>'+esc(t.bodyText||"لا يوجد نص متاح للقالب")+'</p>'+(t.rejectedReason?'<small class="wa-template-reason">سبب الرفض: '+esc(t.rejectedReason)+'</small>':"")+(t.hasPlaceholderValues?'<small class="wa-template-reason">تنبيه: توجد قيم تجريبية يجب استبدالها قبل الإرسال.</small>':"")+'</article>';
+  }).join("");
+  populateHatifTemplateSelects(rows);
+ }
+ function populateHatifTemplateSelects(rows){
+  const ids=["waMapReminder1","waMapReminder2","waMapReminder3","waMapManager","waMapAccountability"];
+  ids.forEach(id=>{
+   const el=document.getElementById(id);if(!el)return;
+   const previous=el.value;
+   el.innerHTML='<option value="">اختر قالبًا</option>'+rows.map(t=>{
+    const key=t.name+"|"+t.language,disabled=!t.canBeSent;
+    return '<option value="'+esc(key)+'" '+(disabled?"disabled":"")+'>'+esc(t.name)+' · '+esc(t.language)+' · '+esc(t.status)+'</option>';
+   }).join("");
+   if(previous)el.value=previous;
+  });
+  document.getElementById("waTemplateSave").disabled=false;
+ }
+ async function loadHatifTemplateAssignments(){
+  const r=await api("getHatifTemplateAssignments");if(!r.success)throw Error(r.message||"تعذر تحميل تخصيص القوالب");
+  const a=r.assignments||{},pairs=[["waMapReminder1","reminder1"],["waMapReminder2","reminder2"],["waMapReminder3","reminder3"],["waMapManager","manager"],["waMapAccountability","accountability"]];
+  pairs.forEach(([id,key])=>{const el=document.getElementById(id),v=a[key];if(el&&v)el.value=v.name+"|"+(v.language||"ar");});
+ }
+ async function saveHatifTemplateAssignments(){
+  if(!window.waTemplateLoaded){await modal({title:"جلب القوالب أولًا",message:"اضغط جلب القوالب من هاتف قبل حفظ التخصيص.",icon:"fa-circle-info",confirmText:"حسنًا",hideCancel:true});return;}
+  const read=id=>{const v=document.getElementById(id).value.split("|");return {name:v[0]||"",language:v[1]||"ar"};};
+  const assignments={reminder1:read("waMapReminder1"),reminder2:read("waMapReminder2"),reminder3:read("waMapReminder3"),manager:read("waMapManager"),accountability:read("waMapAccountability")};
+  if(Object.values(assignments).some(x=>!x.name)){await modal({title:"تخصيص غير مكتمل",message:"اختر قالبًا لكل عملية إرسال قبل الحفظ.",icon:"fa-circle-info",confirmText:"حسنًا",hideCancel:true});return;}
+  const b=document.getElementById("waTemplateSave");b.disabled=true;
+  try{const r=await api("saveHatifTemplateAssignments",{assignments});if(!r.success)throw Error(r.message||"تعذر حفظ التخصيص");document.getElementById("waTemplateAssignmentState").textContent=r.message;await modal({title:"تم حفظ التخصيص",message:r.message,icon:"fa-circle-check",confirmText:"حسنًا",hideCancel:true});}
+  catch(e){await modal({title:"تعذر حفظ التخصيص",message:e.message,icon:"fa-circle-exclamation",confirmText:"حسنًا",hideCancel:true});}
+  finally{b.disabled=false;}
+ }
  async function loadHatifConnectionStatus(){
   const el=document.getElementById("waHatifStatus");if(!el)return;
   try{const r=await api("getHatifConnectionStatus");if(!r.success)throw Error(r.message||"تعذر قراءة حالة الربط");
