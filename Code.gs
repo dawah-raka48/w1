@@ -1210,6 +1210,7 @@ function sendHatifTemplate_(phone, name, token, templateName, language) {
   return {accepted:code>=200&&code<300,code,body};
 }
 function sendWhatsAppReminders_(options) {
+  if (isArchiveMode_()) return {success:false,code:"ARCHIVE_ONLY",message:"تم إغلاق المنصة؛ إرسال واتساب متوقف."};
   options=options||{};
   const lock=LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -1242,6 +1243,7 @@ function sendWhatsAppReminders_(options) {
   } finally { lock.releaseLock(); }
 }
 function retryWhatsAppFailed_() {
+  if (isArchiveMode_()) return {success:false,code:"ARCHIVE_ONLY",message:"تم إغلاق المنصة؛ إعادة إرسال واتساب متوقفة."};
   const sheets=ensureWhatsAppSheets_();
   const rows=sheets.queue.getLastRow()>1?sheets.queue.getRange(2,1,sheets.queue.getLastRow()-1,12).getValues():[];
   const week=getCurrentWeekLabel_();
@@ -1388,6 +1390,7 @@ function sendManagerWhatsAppReminders_() {
 }
 
 function processManagerWhatsAppReminders_(manual) {
+  if (isArchiveMode_()) return {success:false,code:"ARCHIVE_ONLY",message:"تم إغلاق المنصة؛ إرسال تذكيرات المديرين متوقف."};
   if (!manual && !isManagerReminderEnabled_()) return {success:true, skipped:true, reason:"disabled", message:"تذكير رؤساء الأقسام متوقف من إعدادات المنصة."};
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -1577,6 +1580,7 @@ function isAfterWeeklyUploadDeadline_(){
 }
 
 function sendAccountability_(data){
+  if (isArchiveMode_()) throw new Error("تم إغلاق المنصة؛ رسائل المساءلة متوقفة.");
   data=data||{};
   const accountabilityTemplateConfig=getHatifTemplateConfigForOperation_("accountability", WA_ACCOUNTABILITY_TEMPLATE);
   const accountabilityTemplateName=accountabilityTemplateConfig.name;
