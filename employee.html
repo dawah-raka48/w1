@@ -47,18 +47,30 @@
 <section class="welcome-card"><div class="welcome-copy"><span class="eyebrow">لوحة الموظف</span><h2>مرحبًا بك 👋</h2><p>ارفع تقريرك الأسبوعي، وتابع جميع تقاريرك السابقة من مكان واحد.</p></div><span class="upload-state" id="uploadState"><i class="fa-solid fa-spinner fa-spin"></i> جاري التحقق</span></section>
 <section class="employee-stats"><div class="stat-card blue"><div class="stat-copy"><small>إجمالي التقارير</small><strong id="totalReports">0</strong></div><span class="stat-icon"><i class="fa-solid fa-folder"></i></span></div><div class="stat-card green"><div class="stat-copy"><small>حالة هذا الأسبوع</small><strong id="weeklyStatus">جاري التحقق</strong></div><span class="stat-icon"><i class="fa-solid fa-circle-check"></i></span></div><div class="stat-card gold"><div class="stat-copy"><small>آخر رفع</small><strong id="lastUpload">لا يوجد</strong></div><span class="stat-icon"><i class="fa-solid fa-clock-rotate-left"></i></span></div></section>
 
-<section class="card weekly-leaderboard" id="weeklyLeaderboard" aria-live="polite"><div class="card-heading"><div class="heading-icon" style="background:#fff7df;color:#c58b16"><i class="fa-solid fa-trophy"></i></div><div><span class="eyebrow">إنجازات هذا الأسبوع</span><h2>أسرع 3 موظفين في رفع التقرير</h2><p id="leaderboardWeek">ترتيب جميع موظفي الجمعية</p></div></div><div id="weeklyLeaderboardList" class="weekly-leaderboard-list"><div class="empty"><i class="fa-solid fa-spinner fa-spin"></i><span>جاري تحميل الترتيب...</span></div></div></section>
+<section class="card new-platform-card" aria-label="الدخول إلى المنصة الجديدة">
+  <div class="new-platform-content">
+    <div class="new-platform-icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+    <div class="new-platform-copy">
+      <span class="eyebrow">الخدمات الإلكترونية</span>
+      <h2>المنصة الجديدة للتقارير</h2>
+      <p>اضغط للدخول إلى منصة رفع التقارير ومتابعة خدماتك.</p>
+    </div>
+    <a class="new-platform-btn" href="https://dawah-raka48.github.io/Create-a-Report/" target="_blank" rel="noopener noreferrer">
+      <i class="fa-solid fa-right-to-bracket"></i>
+      الدخول للمنصة الجديدة
+    </a>
+  </div>
+</section>
 <style>
-.weekly-leaderboard{display:block!important;min-height:0!important;height:auto!important;margin:18px 0 22px;padding:20px;border-radius:18px;background:linear-gradient(135deg,#fff 0%,#f7f9ff 100%);border:1px solid #e7ebf4;box-shadow:0 8px 24px rgba(20,45,85,.06)}
-.weekly-leaderboard .card-heading{margin-bottom:14px}
-.weekly-leaderboard-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-height:0!important}
-.weekly-leader-row{display:flex;align-items:center;gap:10px;padding:13px 14px;border:1px solid #e9edf5;border-radius:13px;background:#fff;min-width:0}
-.weekly-leader-rank{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#f3f5fa;font-size:21px;flex:0 0 38px}
-.weekly-leader-info{min-width:0;flex:1;display:grid;gap:4px}
-.weekly-leader-name{font-weight:800;color:#172554;overflow-wrap:anywhere}
-.weekly-leader-dept,.weekly-leader-time{font-size:12px;color:#64748b}
-.weekly-leader-time{white-space:normal}
-@media(max-width:700px){.weekly-leaderboard-list{grid-template-columns:1fr;gap:9px}.weekly-leaderboard{padding:15px}.weekly-leader-row{padding:10px}.weekly-leader-rank{width:36px;height:36px;flex-basis:36px}.weekly-leader-time{font-size:11px}}
+.new-platform-card{display:block!important;margin:18px 0 22px;padding:22px;border:1px solid #dce8f2;border-radius:18px;background:linear-gradient(135deg,#fff 0%,#f1f7fc 100%);box-shadow:0 8px 24px rgba(20,45,85,.06)}
+.new-platform-content{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.new-platform-icon{width:54px;height:54px;display:grid;place-items:center;flex:0 0 54px;border-radius:16px;background:#e7f4ee;color:#13845d;font-size:23px}
+.new-platform-copy{flex:1;min-width:180px}
+.new-platform-copy h2{margin:5px 0 6px;color:#123454;font-size:21px;font-weight:800}
+.new-platform-copy p{margin:0;color:#71839a;font-size:14px;line-height:1.8}
+.new-platform-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 20px;border-radius:13px;background:#0b5b83;color:#fff;text-decoration:none;font-weight:800;box-shadow:0 5px 14px rgba(11,91,131,.18);transition:.2s}
+.new-platform-btn:hover{background:#08496a;transform:translateY(-2px)}
+@media(max-width:620px){.new-platform-content{align-items:flex-start}.new-platform-btn{width:100%;margin-top:5px}}
 </style>
 
 <section class="status-banner" id="uploadNotice" style="display:none"></section>
