@@ -18,6 +18,27 @@
 @media(max-width:980px){.employee-actions{margin-right:auto}}
 @media(max-width:620px){.employee-actions{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.employee-action-btn{width:100%!important;height:40px!important}.employee-meta{grid-template-columns:1fr 1fr!important}.employee-meta .employee-actions{grid-column:1 / -1}}
 </style>
+<style>
+/* وضع الأرشيف: إظهار سجل التقارير فقط وإخفاء كل عناصر الرفع والتنبيهات */
+.welcome-card,
+.employee-stats,
+.weekly-leaderboard,
+#uploadNotice,
+#successCard,
+#uploadCard {
+    display: none !important;
+}
+.dashboard-grid {
+    display: block !important;
+    grid-template-columns: 1fr !important;
+}
+.dashboard-grid > .reports-card {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    grid-column: 1 / -1 !important;
+}
+</style>
 </head><body>
 <div role="status" style="margin:12px auto;max-width:1180px;padding:16px 20px;border:1px solid #d8b56a;border-right:5px solid #b68a32;border-radius:14px;background:#fff9eb;color:#513d12;text-align:center;font-weight:800;line-height:1.9">تم إغلاق المنصة<br><span style="font-weight:500">سيتم استخدامها كأرشيف فقط — يمكن الاطلاع على التقارير والبيانات السابقة، وتم إيقاف رفع التقارير والتعديلات ورسائل واتساب.</span></div>
 <div class="employee-container">
