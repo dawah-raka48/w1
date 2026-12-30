@@ -4,6 +4,37 @@
 ========================================== */
 
 /* ==========================
+   ARCHIVE-ONLY MODE
+========================== */
+function isArchiveMode_() {
+  return PropertiesService.getScriptProperties().getProperty("W1_ARCHIVE_ONLY") === "true";
+}
+function isArchiveReadAction_(action) {
+  return ["getEmployees","getReports","getWeeklyTopEmployees","checkWeeklyReport","getSettings","getWhatsAppCenter","getHatifConnectionStatus","getHatifTemplates","getHatifTemplateAssignments","getAccountabilityCenter"].includes(String(action || ""));
+}
+/** Run ONCE from the Apps Script editor to close the platform and disable WhatsApp. */
+function activateArchiveMode() {
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty("W1_ARCHIVE_ONLY", "true");
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const settings = ss.getSheetByName("WhatsAppSettings");
+  if (settings && settings.getLastRow() > 1) {
+    const rows = settings.getRange(2,1,settings.getLastRow()-1,2).getValues();
+    rows.forEach((r,i) => { if (String(r[0]) === "enabled") settings.getRange(i+2,2).setValue("false"); });
+  }
+  const acc = ss.getSheetByName("WhatsAppAccountability");
+  if (acc && acc.getLastRow() > 1) {
+    const rows = acc.getRange(2,1,acc.getLastRow()-1,2).getValues();
+    rows.forEach((r,i) => { if (String(r[0]) === "enabled") acc.getRange(i+2,2).setValue("false"); });
+  }
+  ["runScheduledWhatsAppReminders","runMediaManagerWhatsAppReminder","runScheduledAccountability_"].forEach(name => {
+    ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === name).forEach(t => ScriptApp.deleteTrigger(t));
+  });
+  props.setProperty("WA_MANAGER_REMINDER_ENABLED","false");
+  return "تم إغلاق المنصة وتفعيل وضع الأرشيف فقط. تم إيقاف جدولة ورسائل واتساب.";
+}
+
+/* ==========================
    Constants
 ========================== */
 
@@ -48,6 +79,10 @@ function handleRequest(e) {
 
     const session = requireSession_(data.sessionToken);
     if (!session) return json({ success: false, code: "SESSION_EXPIRED", message: "انتهت الجلسة. سجل الدخول مرة أخرى." });
+
+    if (isArchiveMode_() && !isArchiveReadAction_(action)) {
+      return json({ success: false, code: "ARCHIVE_ONLY", message: "تم إغلاق المنصة. المنصة متاحة للأرشيف والاطلاع فقط، وتم إيقاف جميع عمليات التعديل والإرسال." });
+    }
 
     switch (action) {
       case "getEmployees":
@@ -593,6 +628,7 @@ function getReports(data) {
 ========================================== */
 
 function uploadReport(data) {
+  if (isArchiveMode_()) return { success:false, code:"ARCHIVE_ONLY", message:"تم إغلاق المنصة. لا يمكن رفع تقارير جديدة؛ المنصة مخصصة للأرشيف والاطلاع فقط." };
 
   try {
 
@@ -1178,6 +1214,7 @@ function syncWhatsAppTriggers_(enabled, times) {
   times.forEach(time => { const p=String(time).split(":"); ScriptApp.newTrigger("runScheduledWhatsAppReminders").timeBased().everyWeeks(1).onWeekDay(ScriptApp.WeekDay.THURSDAY).atHour(Number(p[0])).nearMinute(Number(p[1])).inTimezone(W1_TIME_ZONE).create(); });
 }
 function runScheduledWhatsAppReminders() {
+  if (isArchiveMode_()) return {success:true, skipped:true, reason:"archive_only"};
   const settings=readWhatsAppSettings_();
   if (String(settings.enabled||"").trim().toLowerCase()!=="true") return {success:true,skipped:true,reason:"disabled"};
   const configuredDay = String(settings.day || "THU").toUpperCase();
@@ -1381,6 +1418,7 @@ function setManagerReminderEnabled_(enabled) {
 
 /** Existing trigger handler name retained so the installed trigger continues to work. */
 function runMediaManagerWhatsAppReminder() {
+  if (isArchiveMode_()) return {success:true, skipped:true, reason:"archive_only"};
   return processManagerWhatsAppReminders_(false);
 }
 
@@ -1554,6 +1592,7 @@ function saveAccountabilitySettings_(data){
   return {success:true,enabled,day,time,message:enabled?"تم حفظ وجدولة مساءلة الموظفين أسبوعيًا.":"تم حفظ الإعدادات مع إبقاء الإرسال التلقائي متوقفًا."};
 }
 function runScheduledAccountability_(){
+  if (isArchiveMode_()) return {success:true, skipped:true, reason:"archive_only"};
   const s=readAccountabilitySettings_();if(String(s.enabled)!=="true")return {success:true,skipped:true,reason:"disabled"};
   const ids=getPendingWhatsAppEmployees_().map(e=>e.id);
   if(!ids.length)return {success:true,skipped:true,reason:"no_pending_employees",message:"لا يوجد موظفون مستحقون للمساءلة هذا الأسبوع."};
